@@ -9,23 +9,37 @@ export interface OutlineNode {
 </script>
 
 <script setup lang="ts">
-defineProps<{ nodes: OutlineNode[]; activeId: string }>()
+withDefaults(defineProps<{
+  nodes: OutlineNode[]
+  currentId: string
+  activeIds: Set<string>
+  lastId: string
+  depth?: number
+  label?: string
+}>(), { depth: 0 })
 </script>
 
 <template>
-  <ul class="article-outline-list">
+  <ol class="article-outline-list" :class="{ 'article-outline-list--root': depth === 0 }" :aria-label="label">
     <li v-for="node in nodes" :key="node.id">
       <a
         class="article-outline-link"
         :href="'#' + encodeURIComponent(node.id)"
         :data-outline-id="node.id"
-        :aria-current="node.id === activeId ? 'location' : undefined"
+        :data-depth="depth"
+        :data-active="activeIds.has(node.id) ? '' : undefined"
+        :data-last="node.id === lastId ? '' : undefined"
+        :aria-current="node.id === currentId ? 'location' : undefined"
       >{{ node.title }}</a>
       <ArticleOutlineList
         v-if="node.children.length"
         :nodes="node.children"
-        :active-id="activeId"
+        :current-id="currentId"
+        :active-ids="activeIds"
+        :last-id="lastId"
+        :depth="depth + 1"
+        :label="node.title"
       />
     </li>
-  </ul>
+  </ol>
 </template>

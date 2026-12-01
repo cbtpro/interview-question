@@ -3,9 +3,12 @@ import { useRouter, withBase } from 'vitepress'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { data as graph } from '../knowledge.data.mts'
 import TagCloud from './TagCloud.vue'
+import { boardColumns, layoutKnowledgeBoard } from './knowledge-board.mjs'
 
 const router = useRouter()
-const pageSize = 8
+const boardWidth = ref(800)
+const columns = computed(() => boardColumns(boardWidth.value))
+const pageSize = computed(() => overview.value ? 8 : Math.min(columns.value * 7, 36))
 const query = ref('')
 const topic = ref(null)
 const article = ref(null)
@@ -15,6 +18,7 @@ const plot = ref(null)
 const flatCanvas = ref(null)
 const webglCanvas = ref(null)
 const hasThree = ref(false)
+const dark = ref(false)
 const projections = shallowRef({})
 
 const incoming = graph.articles.map(() => [])
@@ -24,7 +28,7 @@ graph.articles.forEach(({ links }, from) => {
 const topTopics = graph.topics.map((_, index) => index).sort((a, b) =>
   graph.topics[b].articles.length - graph.topics[a].articles.length || a - b,
 )
-const overviewLinks = [...graph.topicLinks].sort((a, b) => b.count - a.count).slice(0, 75)
+const overviewLinks = [...graph.topicLinks].sort((a, b) => b.count - a.count)
 const words = computed(() => query.value.trim().toLocaleLowerCase('zh-CN').split(/\s+/).filter(Boolean))
 const currentArticle = computed(() => article.value === null ? null : graph.articles[article.value])
 const currentTopic = computed(() => topic.value === null ? null : graph.topics[topic.value])
@@ -82,8 +86,8 @@ const directory = computed(() => {
     .filter((id) => matches(graph.articles[id].title + ' ' + graph.articles[id].description))
     .map((id) => articleItem(id))
 })
-const visible = computed(() => directory.value.slice(page.value * pageSize, (page.value + 1) * pageSize))
-const pages = computed(() => Math.max(1, Math.ceil(directory.value.length / pageSize)))
+const visible = computed(() => directory.value.slice(page.value * pageSize.value, (page.value + 1) * pageSize.value))
+const pages = computed(() => Math.max(1, Math.ceil(directory.value.length / pageSize.value)))
 const matchingTopics = computed(() => {
   if (!words.value.length || !overview.value) return null
   return new Set(directory.value.flatMap((entry) =>
@@ -119,7 +123,7 @@ function showArticleLinks(id) {
 }
 
 function activate(item, event) {
-  if (!item) return
+  if (!item || item.kind === 'root') return
   if (item.kind === 'topic') {
     if (!item.center) showTopic(item.id)
     return
@@ -137,87 +141,41 @@ function changePage(step) {
   hovered.value = null
 }
 
-function ring(items, horizontal, vertical, offset = 0) {
-  return items.map((item, index) => {
-    const angle = -Math.PI / 2 + offset + 2 * Math.PI * index / items.length
-    return {
-      ...item,
-      x: 50 + Math.cos(angle) * horizontal,
-      y: 48 + Math.sin(angle) * vertical,
-      labelAbove: index % 2 === 1,
-    }
-  })
-}
-
-function articleRings(items) {
-  const size = items.length
-  if (size <= 12) return ring(items, 36, 34)
-
-  const bands = Math.min(4, Math.ceil(Math.sqrt(size / 7)))
-  const weight = bands * (bands + 1) / 2
-  const nodes = []
-  let start = 0
-  for (let band = 1; band <= bands; band++) {
-    const end = Math.round(size * band * (band + 1) / (2 * weight))
-    nodes.push(...ring(items.slice(start, end), 43 * band / bands, 39 * band / bands, band * .31))
-    start = end
-  }
-  return nodes
-}
-
-const overviewNodes = computed(() => {
-  const items = topTopics.map(topicItem)
-  if (!items.length) return []
-  const [first, ...rest] = items
-  return [
-    { ...first, x: 50, y: 48, z: 0 },
-    ...ring(rest.slice(0, 7), 16, 15, .35),
-    ...ring(rest.slice(7, 22), 31, 28, .14),
-    ...ring(rest.slice(22), 44, 39),
-  ].map((node) => ({ ...node, muted: matchingTopics.value && !matchingTopics.value.has(node.id) }))
-})
-
 const scene = computed(() => {
-  if (overview.value) {
-    const hotId = hovered.value?.kind === 'topic' ? hovered.value.id : null
-    const links = hotId === null ? overviewLinks : graph.topicLinks.filter(({ from, to }) => from === hotId || to === hotId)
-    return {
-      nodes: overviewNodes.value,
-      edges: links.map(({ from, to, count }) => ({
-        from: 't' + from, to: 't' + to, count, highlighted: hotId !== null,
-      })),
-    }
-  }
+  const root = overview.value
+    ? { kind: 'root', key: 'root', label: '全部标签', size: 23 }
+    : { ...(currentArticle.value ? articleItem(article.value) : topicItem(topic.value)), size: 24 }
+  const items = overview.value
+    ? topTopics.map((id) => ({ ...topicItem(id), muted: matchingTopics.value !== null && !matchingTopics.value.has(id) }))
+    : visible.value
+  const layout = layoutKnowledgeBoard(root, items, columns.value, currentArticle.value ? 'reference' : 'branch')
+  layout.dark = dark.value
+  const hot = hovered.value
+  if (!hot) return layout
 
-  const activeArticle = currentArticle.value
-  const center = activeArticle ? articleItem(article.value) : topicItem(topic.value)
-  const nodes = articleRings(activeArticle ? visible.value : directory.value)
-  const shown = new Set(nodes.map(({ id }) => id))
-  const hot = hovered.value?.key
-  const edges = nodes.map(({ key }) => ({ from: center.key, to: key, count: 1, highlighted: Boolean(activeArticle) || key === hot }))
-  if (!activeArticle) {
-    const pairs = new Set()
-    for (const { id } of nodes) {
-      for (const target of graph.articles[id].links) {
-        if (!shown.has(target)) continue
-        const pair = Math.min(id, target) + ':' + Math.max(id, target)
-        if (pairs.has(pair)) continue
-        pairs.add(pair)
-        edges.push({ from: 'a' + id, to: 'a' + target, count: 1, highlighted: false })
-      }
-    }
+  if (overview.value && hot.kind === 'topic') {
+    const links = overviewLinks.filter(({ from, to }) => from === hot.id || to === hot.id).slice(0, 8)
+    layout.edges.push(...links.map(({ from, to, count }) => ({
+      from: 't' + from, to: 't' + to, count, kind: 'reference', highlighted: true,
+    })))
+  } else if (!overview.value && !currentArticle.value && hot.kind === 'article') {
+    const related = new Set([...graph.articles[hot.id].links, ...incoming[hot.id]])
+    const links = items.filter(({ id }) => related.has(id)).slice(0, 8)
+    layout.edges.push(...links.map(({ key }) => ({
+      from: hot.key, to: key, kind: 'reference', highlighted: true,
+    })))
   }
-  return { nodes: [{ ...center, x: 50, y: 48, z: 0, size: 30, center: true }, ...nodes], edges }
+  return layout
 })
 
 const sceneNodes = computed(() => new Map(scene.value.nodes.map((node) => [node.key, node])))
+const boardStyle = computed(() => ({
+  height: scene.value.height + 'px',
+  '--label-width': scene.value.labelWidth + 'cqi',
+}))
 function labelPlacement(node) {
-  const { x, y } = projections.value[node.key] ?? node
-  return {
-    'label-above': y >= 86 || (y > 14 && node.labelAbove),
-    'label-right': x < 16,
-    'label-left': x > 84,
-  }
+  const point = projections.value[node.key] ?? node
+  return { 'label-left': !node.center && point.x + scene.value.labelWidth + 3 > 100 }
 }
 
 function projectedStyle(node) {
@@ -226,6 +184,7 @@ function projectedStyle(node) {
 }
 
 let observer
+let themeObserver
 let frame
 let mounted = false
 
@@ -242,12 +201,22 @@ function drawFlat() {
   for (const edge of scene.value.edges) {
     const from = sceneNodes.value.get(edge.from)
     const to = sceneNodes.value.get(edge.to)
-    if (from.muted || to.muted) continue
-    ctx.strokeStyle = edge.highlighted ? 'rgba(94, 222, 200, .54)' : 'rgba(135, 167, 223, .22)'
-    ctx.lineWidth = Math.min(2, .7 + Math.log2(edge.count + 1) * .23)
+    if (from?.muted || to?.muted) continue
+    const points = edge.path ?? (from && to ? [from, to] : [])
+    if (points.length < 2) continue
+    const reference = edge.kind === 'reference'
+    ctx.strokeStyle = reference ? (dark.value ? '#c5adde' : '#8065a0') : (dark.value ? '#72859c' : '#8795a5')
+    ctx.lineWidth = edge.highlighted ? 1.6 : 1.15
+    ctx.setLineDash(reference ? [6, 4] : [])
     ctx.beginPath()
-    ctx.moveTo(width * from.x / 100, height * from.y / 100)
-    ctx.lineTo(width * to.x / 100, height * to.y / 100)
+    for (const [index, point] of points.entries()) {
+      const x = width * point.x / 100
+      const y = height * point.y / 100
+      if (index === 0) ctx.moveTo(x, y)
+      else if (!edge.path && reference) {
+        ctx.quadraticCurveTo(width * (points[0].x + point.x) / 200, height * Math.min(points[0].y, point.y) / 100 - 32, x, y)
+      } else ctx.lineTo(x, y)
+    }
     ctx.stroke()
   }
 }
@@ -268,7 +237,7 @@ function stopThree() {
   scheduleFlat()
 }
 
-watch(query, () => { page.value = 0; hovered.value = null })
+watch([query, pageSize], () => { page.value = 0; hovered.value = null })
 watch(scene, (view) => {
   if (renderer) renderer.update(view)
   else scheduleFlat()
@@ -277,8 +246,17 @@ watch(() => hovered.value?.key, (key) => renderer?.setHovered(key ?? null))
 
 onMounted(async () => {
   mounted = true
-  observer = new ResizeObserver(scheduleFlat)
+  const updateBoard = () => {
+    boardWidth.value = plot.value.clientWidth
+    scheduleFlat()
+  }
+  observer = new ResizeObserver(updateBoard)
   observer.observe(plot.value)
+  updateBoard()
+  const updateTheme = () => { dark.value = document.documentElement.classList.contains('dark') }
+  updateTheme()
+  themeObserver = new MutationObserver(updateTheme)
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   scheduleFlat()
   try {
     const { createKnowledgeScene } = await import('./knowledge-scene.mjs')
@@ -301,6 +279,7 @@ onBeforeUnmount(() => {
   mounted = false
   stopThree()
   observer?.disconnect()
+  themeObserver?.disconnect()
   if (frame !== undefined) cancelAnimationFrame(frame)
 })
 </script>
@@ -337,7 +316,7 @@ onBeforeUnmount(() => {
           </div>
         </header>
 
-        <div ref="plot" class="plot" :class="{ three: hasThree }">
+        <div ref="plot" class="plot" :class="{ three: hasThree }" :style="boardStyle">
           <canvas v-show="!hasThree" ref="flatCanvas" aria-hidden="true" />
           <canvas ref="webglCanvas" class="webgl-canvas" aria-hidden="true" />
           <component
@@ -370,8 +349,9 @@ onBeforeUnmount(() => {
         <footer class="map-legend" aria-label="图例">
           <span><i class="key-topic" />标签</span>
           <span v-if="!overview"><i class="key-article" />文章</span>
-          <span><i class="key-link" />{{ currentArticle || overview ? '站内引用' : '标签归属和站内引用' }}</span>
-          <span v-if="hasThree" class="map-hint">拖动旋转，滚轮或双指缩放</span>
+          <span><i class="key-link" />标签归属</span>
+          <span><i class="key-reference" />站内引用</span>
+          <span v-if="hasThree" class="map-hint">拖动旋转，Ctrl 或 ⌘ 配合滚轮缩放</span>
         </footer>
       </section>
 

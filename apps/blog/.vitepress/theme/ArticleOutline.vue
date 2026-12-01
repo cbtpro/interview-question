@@ -13,14 +13,11 @@ const range = computed(() => {
   const value = config.value
   return value && typeof value === 'object' && !Array.isArray(value) ? value.level : value
 })
-const label = computed(() => {
-  const value = config.value
-  return value && typeof value === 'object' && !Array.isArray(value) && value.label ? value.label : '本页目录'
-})
-
 const article = shallowRef<HTMLElement | null>(null)
 const tree = shallowRef<OutlineNode[]>([])
-const activeId = ref('')
+const headings = shallowRef<OutlineNode[]>([])
+const activeIds = shallowRef(new Set<string>())
+const currentId = ref('')
 const outline = ref<HTMLElement | null>(null)
 const toggle = ref<HTMLButtonElement | null>(null)
 const panel = ref<HTMLDivElement | null>(null)
@@ -30,14 +27,20 @@ const desktopTarget = shallowRef<HTMLElement | null>(null)
 const wideScreen = ref(false)
 const isOpen = ref(false)
 const compact = computed(() => !wideScreen.value || !desktopTarget.value)
-const activeTitle = computed(() => headings.find(({ id }) => id === activeId.value)?.title ?? tree.value[0]?.title ?? '')
+const label = computed(() => {
+  const value = config.value
+  return typeof value === 'object' && !Array.isArray(value) && value?.label || (compact.value ? '本页目录' : '目录')
+})
+const lastId = computed(() => headings.value.at(-1)?.id ?? '')
+const currentTitle = computed(() => headings.value.find(({ id }) => id === currentId.value)?.title ?? '')
 
-let headings: OutlineNode[] = []
 let links = new Map<string, HTMLAnchorElement>()
 let segments = new Map<string, Segment>()
 let track: Path2D | undefined
-let trackLength = 0
+let activeRange: Segment | undefined
 let animation: { from: Segment; to: Segment; started: number } | undefined
+const visibleHeadings = new Set<Element>()
+let headingObserver: IntersectionObserver | undefined
 let reducedMotion: MediaQueryList | undefined
 let wideViewport: MediaQueryList | undefined
 let frame: number | undefined
@@ -88,18 +91,28 @@ function refreshHeadings() {
     }
   }
 
-  headings = found
+  headings.value = found
   tree.value = roots
-  activeId.value = ''
+  activeIds.value = new Set()
+  currentId.value = ''
+  activeRange = undefined
+  visibleHeadings.clear()
+  headingObserver?.disconnect()
+  headingObserver = new IntersectionObserver((entries, observer) => {
+    if (observer !== headingObserver) return
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) visibleHeadings.add(target)
+      else visibleHeadings.delete(target)
+    }
+    scheduleUpdate()
+  }, { rootMargin: '-20px 0px -40% 0px', threshold: 1 })
+  for (const { element } of found) headingObserver.observe(element)
   isOpen.value = false
   if (panel.value) panel.value.scrollTop = 0
   void nextTick(invalidateRail)
 }
 
-function currentHeading() {
-  const offset = getScrollOffset()
-  const scrolling = document.scrollingElement
-  const limit = scrolling ? Math.max(0, scrolling.scrollHeight - scrolling.clientHeight) : 0
+function alignedHeading(limit: number, offset: number) {
   const scrollTop = window.scrollY
   let hash = ''
   try {
@@ -108,22 +121,36 @@ function currentHeading() {
     // A malformed fragment must not disable scroll tracking.
   }
 
-  const target = headings.find(({ id }) => id === hash)
+  const target = headings.value.find(({ id }) => id === hash)
   if (target) {
     const padding = Number.parseFloat(getComputedStyle(target.element).paddingTop) || 0
     const desired = scrollTop + target.element.getBoundingClientRect().top - offset + padding
     // Near the end of a short article several headings can share one reachable scroll position.
     const reachable = Math.min(limit, Math.max(0, desired))
-    if (Math.abs(scrollTop - reachable) <= 3) return target.id
+    if (Math.abs(scrollTop - reachable) <= 3) return target
   }
-  if (limit > 3 && scrollTop >= limit - 3) return headings[headings.length - 1]?.id ?? ''
+}
 
-  let current = headings[0]?.id ?? ''
-  for (const heading of headings) {
-    if (heading.element.getBoundingClientRect().top > offset + 4) break
-    current = heading.id
+function readingHeadings(anchor: OutlineNode | undefined, atBottom: boolean, offset: number) {
+  const items = headings.value
+  const observed = items.filter(({ element }) => visibleHeadings.has(element))
+  if (atBottom) {
+    const first = items.findIndex((heading) => heading === anchor || visibleHeadings.has(heading.element))
+    if (first >= 0) return items.slice(first)
+    const previous = items.findIndex(({ id }) => activeIds.value.has(id))
+    return items.slice(previous < 0 ? -1 : previous)
   }
-  return current
+  if (observed.length) return observed
+  if (anchor) return [anchor]
+  const previous = items.filter(({ id }) => activeIds.value.has(id))
+  if (previous.length || !items.length) return previous
+
+  let nearest = items[0]
+  for (const heading of items) {
+    if (heading.element.getBoundingClientRect().top > offset + 4) break
+    nearest = heading
+  }
+  return [nearest]
 }
 
 function measureRail() {
@@ -134,76 +161,71 @@ function measureRail() {
   const nextTrack = new Path2D()
   const nextSegments = new Map<string, Segment>()
   const nextLinks = new Map<string, HTMLAnchorElement>()
-  let previousX = 0
-  let previousY = 0
-  let length = 0
-
   for (const link of list.querySelectorAll<HTMLAnchorElement>('.article-outline-link')) {
     const id = link.dataset.outlineId
     if (!id) continue
     const row = link.getBoundingClientRect()
-    const x = row.left - bounds.left + 7
-    const top = row.top - bounds.top + 2
-    const bottom = row.bottom - bounds.top - 2
+    const style = getComputedStyle(link)
+    const x = 1 + 10 * Number(link.dataset.depth)
+    const top = row.top - bounds.top + Number.parseFloat(style.paddingTop)
+    const bottom = row.bottom - bounds.top - Number.parseFloat(style.paddingBottom)
 
-    if (nextLinks.size) {
-      // Turn between rows so the depth change stays clear of the link text.
-      const transitionY = (previousY + top) / 2
-      nextTrack.lineTo(previousX, transitionY)
-      nextTrack.lineTo(x, transitionY)
-      nextTrack.lineTo(x, top)
-      length += top - previousY + Math.abs(x - previousX)
-    } else {
-      nextTrack.moveTo(x, top)
-    }
-
-    const start = length
+    if (nextLinks.size) nextTrack.lineTo(x, top)
+    else nextTrack.moveTo(x, top)
     nextTrack.lineTo(x, bottom)
-    length += bottom - top
     nextLinks.set(id, link)
-    nextSegments.set(id, { start, end: length })
-    previousX = x
-    previousY = bottom
+    nextSegments.set(id, { start: top, end: bottom })
   }
 
   track = nextTrack
-  trackLength = length
   links = nextLinks
   segments = nextSegments
   animation = undefined
 }
 
 function activeSegment(now: number): Segment | undefined {
-  if (!animation) return segments.get(activeId.value)
+  if (!animation) return activeRange
   const { from, to, started } = animation
   const progress = Math.min(1, (now - started) / 150)
-  const position = 1 - (1 - progress) ** 3
-  if (progress === 1) animation = undefined
+  if (progress === 1) {
+    animation = undefined
+    return to
+  }
+
+  // Solve the time coordinate of cubic-bezier(.4, 0, .2, 1).
+  let low = 0
+  let high = 1
+  for (let step = 0; step < 12; step++) {
+    const t = (low + high) / 2
+    const x = 1.2 * (1 - t) ** 2 * t + 0.6 * (1 - t) * t ** 2 + t ** 3
+    if (x < progress) low = t
+    else high = t
+  }
+  const t = (low + high) / 2
+  const position = t ** 2 * (3 - 2 * t)
   return {
     start: from.start + (to.start - from.start) * position,
     end: from.end + (to.end - from.end) * position,
   }
 }
 
-function reveal(id: string) {
+function reveal(id: string, measured: boolean) {
   const viewport = panel.value
   const link = links.get(id)
   if (!viewport || !link) return
 
   const view = viewport.getBoundingClientRect()
   const item = link.getBoundingClientRect()
-  if (item.top >= view.top && item.bottom <= view.bottom) return
-
   viewport.scrollBy({
     top: (item.top + item.bottom - view.top - view.bottom) / 2,
-    behavior: reducedMotion?.matches ? 'auto' : 'smooth',
+    behavior: measured || reducedMotion?.matches ? 'auto' : 'smooth',
   })
 }
 
 function paintRail(segment: Segment | undefined) {
   const surface = canvas.value
   const viewport = panel.value
-  if (!surface || !viewport || !track || !trackLength) return
+  if (!surface || !viewport || !track) return
 
   const scale = Math.min(2, window.devicePixelRatio || 1)
   const width = Math.round(viewport.clientWidth * scale)
@@ -217,37 +239,53 @@ function paintRail(segment: Segment | undefined) {
   ctx.resetTransform()
   ctx.clearRect(0, 0, surface.width, surface.height)
   ctx.setTransform(scale, 0, 0, scale, 0, -viewport.scrollTop * scale)
-  ctx.setLineDash([])
   ctx.lineWidth = 1
-  ctx.lineJoin = 'round'
-  ctx.strokeStyle = colors.getPropertyValue('--vp-c-divider').trim()
+  ctx.strokeStyle = colors.getPropertyValue('--article-outline-track').trim()
   ctx.stroke(track)
 
   if (!segment || segment.end <= segment.start) return
-  ctx.lineWidth = 2
-  ctx.lineCap = 'round'
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, segment.start, viewport.clientWidth, segment.end - segment.start)
+  ctx.clip()
   ctx.strokeStyle = colors.color
-  ctx.setLineDash([segment.end - segment.start, trackLength])
-  ctx.lineDashOffset = -segment.start
   ctx.stroke(track)
+  ctx.restore()
 }
 
 function update(now: number) {
   frame = undefined
   const visible = Boolean(panel.value?.clientHeight)
-  if (visible && needsMeasure) {
+  const measured = visible && needsMeasure
+  if (measured) {
     measureRail()
     needsMeasure = false
-    reveal(activeId.value)
   }
 
-  const id = currentHeading()
-  if (id !== activeId.value) {
-    const from = visible ? activeSegment(now) : undefined
-    const to = visible ? segments.get(id) : undefined
-    activeId.value = id
-    animation = from && to && !reducedMotion?.matches ? { from, to, started: now } : undefined
-    if (visible) reveal(id)
+  const scrolling = document.scrollingElement
+  const limit = scrolling ? Math.max(0, scrolling.scrollHeight - scrolling.clientHeight) : 0
+  const offset = getScrollOffset()
+  const anchor = alignedHeading(limit, offset)
+  const active = readingHeadings(anchor, limit > 3 && window.scrollY >= limit - 6, offset)
+  const first = active[0]
+  const last = active.at(-1)
+  const primary = (anchor ?? last)?.id ?? ''
+  const entering = active.filter(({ id }) => !activeIds.value.has(id))
+  const revealId = entering.at(-1)?.id ?? (measured || primary !== currentId.value ? primary : undefined)
+  if (entering.length || active.length !== activeIds.value.size) {
+    activeIds.value = new Set(active.map(({ id }) => id))
+  }
+  currentId.value = primary
+
+  if (visible && first && last) {
+    const start = segments.get(first.id)?.start
+    const end = segments.get(last.id)?.end
+    if (start !== undefined && end !== undefined && (activeRange?.start !== start || activeRange.end !== end)) {
+      const from = activeSegment(now)
+      activeRange = { start, end }
+      animation = from && !measured && !reducedMotion?.matches ? { from, to: activeRange, started: now } : undefined
+    }
+    if (revealId) reveal(revealId, measured)
   }
 
   if (!visible) return
@@ -319,6 +357,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   mounted = false
+  headingObserver?.disconnect()
   wideViewport?.removeEventListener('change', syncViewport)
   window.removeEventListener('scroll', scheduleUpdate)
   window.removeEventListener('hashchange', scheduleUpdate)
@@ -342,17 +381,22 @@ onBeforeUnmount(() => {
         @click="isOpen = !isOpen"
       >
         <span class="article-outline-toggle-label">{{ label }}</span>
-        <span class="article-outline-current">{{ activeTitle }}</span>
         <span class="article-outline-chevron" aria-hidden="true" />
+        <span class="article-outline-current">{{ currentTitle }}</span>
       </button>
-      <div v-else class="article-outline-title" role="heading" aria-level="2">{{ label }}</div>
+      <p v-else class="article-outline-title" aria-hidden="true">
+        <span class="article-outline-title-icon" />
+        {{ label }}
+      </p>
       <div v-show="!compact || isOpen" id="article-outline-sections" class="article-outline-frame">
-        <div ref="panel" class="article-outline-panel" @scroll.passive="scheduleUpdate" @click="onOutlineClick">
-          <div ref="content">
-            <ArticleOutlineList :nodes="tree" :active-id="activeId" />
+        <div class="article-outline-viewport">
+          <div ref="panel" class="article-outline-panel" @scroll.passive="scheduleUpdate" @click="onOutlineClick">
+            <div ref="content">
+              <ArticleOutlineList :nodes="tree" :current-id="currentId" :active-ids="activeIds" :last-id="lastId" />
+            </div>
           </div>
+          <canvas ref="canvas" class="article-outline-rail" aria-hidden="true" />
         </div>
-        <canvas ref="canvas" class="article-outline-rail" aria-hidden="true" />
       </div>
     </nav>
   </Teleport>

@@ -61,6 +61,7 @@ export function createKnowledgeScene(canvas, { onProject, onActivate, onHover, o
   camera.position.set(0, 0, 160)
   const originalTouchAction = canvas.style.touchAction
   const controls = new OrbitControls(camera, canvas)
+  canvas.style.touchAction = 'pan-y'
   controls.enablePan = false
   controls.minZoom = .55
   controls.maxZoom = 3.5
