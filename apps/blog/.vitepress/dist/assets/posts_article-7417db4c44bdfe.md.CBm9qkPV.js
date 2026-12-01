@@ -1,0 +1,46 @@
+import{_ as s,o as n,c as p,a7 as e}from"./chunks/framework.CawFhvtN.js";const l="/media/MySQL/79b116e5a5d526.png",t="/media/MySQL/eea55ea57fa86a.png",h=JSON.parse('{"title":"orderby是怎么实现的？","description":"","frontmatter":{"title":"orderby是怎么实现的？","tags":["MySQL"]},"headers":[],"relativePath":"posts/article-7417db4c44bdfe.md","filePath":"posts/article-7417db4c44bdfe.md"}'),r={name:"posts/article-7417db4c44bdfe.md"};function o(i,a,c,d,b,f){return n(),p("div",null,[...a[0]||(a[0]=[e(`<h1 id="order-by-是怎么实现的" tabindex="-1">order by 是怎么实现的？ <a class="header-anchor" href="#order-by-是怎么实现的" aria-label="Permalink to &quot;order by 是怎么实现的？&quot;">​</a></h1><h1 id="典型回答" tabindex="-1">典型回答 <a class="header-anchor" href="#典型回答" aria-label="Permalink to &quot;典型回答&quot;">​</a></h1><p>order by 是做排序的，具体怎么排取决于优化器的选择，如果优化器认为走索引更快，那么就会用索引排序，否则，就会使用filesort (执行计划中extra中提示：using filesort），但是能走索引排序的情况并不多，并且确定性也没有那么强，很多时候，还是走的filesort。</p><p>filesort这种排序方式中，如果需要排序的内容比较少，就会基于内存中的sort_buffer，否则就需要使用临时文件进行排序了。并且在实际排序过程中，如果字段长度并不是特别长，那么就会使用全字段排序的方式直接在sort_buffer中排序后返回结果集。如果字段长度特别长，那么就可能基于空间考虑，采用row_id排序，这样就会在排序后进行二次回表后返回结果集。</p><h2 id="索引排序" tabindex="-1">索引排序 <a class="header-anchor" href="#索引排序" aria-label="Permalink to &quot;索引排序&quot;">​</a></h2><p>我们都知道，索引是天然有序的，所以当我们在使用order by的时候，如果能借助索引，那么效率一定是最高的。</p><p>并且MySQL确实也可以基于索引进行order by的查询，但是这个过程是否一定用索引，完全取决于优化器的选择。</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span> CREATE TABLE \`t2\` (          </span></span>
+<span class="line"><span>  \`id\` INT(11),</span></span>
+<span class="line"><span>  \`a\` varchar(64) NOT NULL,                                                                                                                                                          </span></span>
+<span class="line"><span>  \`b\` varchar(64) NOT NULL,                                                                                                                                                          </span></span>
+<span class="line"><span>  \`c\` varchar(64) NOT NULL,                                                                                                                                                          </span></span>
+<span class="line"><span>  \`d\` varchar(64) NOT NULL,                                                                                                                                                          </span></span>
+<span class="line"><span>  \`f\` varchar(64) DEFAULT NULL,    </span></span>
+<span class="line"><span>  PRIMARY KEY(id),</span></span>
+<span class="line"><span>  UNIQUE KEY \`f\` (\`f\`),                                                                                                                                                              </span></span>
+<span class="line"><span>  KEY \`idx_abc\` (\`a\`,\`b\`,\`c\`)         </span></span>
+<span class="line"><span>  KEY \`idx_a\` (\`a\`)    </span></span>
+<span class="line"><span>) ENGINE=InnoDB DEFAULT CHARSET=latin1</span></span></code></pre></div><p>假设有以上这样一张表，在排序时，<strong>可能</strong>出现的情况如下（因为有优化器的干预，以下结果并不一定可以100%复现。我自己实验的时候是可以的，我的环境是MySQL 5.7，）：</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>select * from t2 order by a;</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>-- 不走索引，使用filesort（后面介绍啥是filesort）</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>select * from t2 order by a limit 100;</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>-- 走索引</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>select a,b from t2 order by a limit 100;</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>-- 走索引</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>select a,b,c from t2 order by a;</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>-- 走索引</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>select a,b,c,d from t2 order by a;</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>-- 不走索引，使用filesort</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>select a,b,c,d from t2 where a = &quot;example&quot; order by b;</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>-- 走索引</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>select a,b,c,d from t2 where b = &quot;example&quot; order by a;</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>-- 不走索引，使用filesort</span></span></code></pre></div><p>也就是说，当我们使用索引字段进行排序的时候，优化器会根据成本评估选择是否通过索引进行排序。经过我的不断验证，以下几种情况，走索引的概率很高：</p><ul><li>查询的字段和order by的字段组成了一个联合索引，并且查询条件符合最左前缀匹配，查询可以用到索引覆盖。如<code>select a,b,c from t2 order by a;</code></li><li>查询条件中有limit，并且limit的数量并不高。（我测试的表数据量80万，在limit超过2W多的时候就不走索引了），如<code>order by a limit 100</code></li><li>虽然没有遵循最左前缀匹配，但是前导列通过常量进行查询，如<code> where a = &quot;示例&quot; order by b</code></li></ul><h2 id="filesort-排序" tabindex="-1">filesort 排序 <a class="header-anchor" href="#filesort-排序" aria-label="Permalink to &quot;filesort 排序&quot;">​</a></h2><p>如果不能使用或者优化器认为索引排序效率不高时， MySQL 会执行filesort操作以读取表中的行并对它们进行排序。</p><p>在进行排序时，MySQL 会给每个线程分配一块内存用于排序，称为 sort_buffer，它的大小是由<code>sort_buffer_size</code>控制的。</p><p>而根据<code>sort_buffer_size</code>的大小不同，会在不同的地方进行排序操作：</p><ul><li>如果要排序的数据量小于 <code>sort_buffer_size</code>，那么排序就在<strong>内存</strong>中完成。</li><li>如果排序数据量大于<code>sort_buffer_size</code>，则需要利用<strong>磁盘临时文件</strong>辅助排序。</li></ul><blockquote><p>临时文件排序采用归并排序的算法，首先会把需要排序的数据拆分到多个临时文件里同步进行排序操作，然后把多个排好序的文件合并成一个结果集返回给客户端。</p><p>在磁盘上的临时文件里排序相对于在内存中的sort buffer里排序来说，会慢很多。</p></blockquote><p>除了<code>sort_buffer_size</code>参数以外，影响排序的算法的还有一个关键参数：<code>max_length_for_sort_data</code></p><p><code>max_length_for_sort_data</code>是 MySQL 中控制&lt;用于排序的行数据的长度&gt;的一个参数，默认值是1024字节。如果单行的长度超过这个值，MySQL就认为单行太大，那么就会采用<strong>rowid 排序</strong>，否则就进行<strong>全字段排序</strong>。</p><h3 id="全字段排序" tabindex="-1">全字段排序 <a class="header-anchor" href="#全字段排序" aria-label="Permalink to &quot;全字段排序&quot;">​</a></h3><p>所谓全字段排序，就是将要查询的所有字段都放到sort_buffer中，然后再根据排序字段进行排序，排好之后直接把结果集返回给客户端。</p><p>假如我们有如下查询SQL：</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>select a,d,f from t2 where a = &quot;example&quot; order by d;</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>--</span></span></code></pre></div><p>因为这里涉及到的字段有a,d,f三个，那么就会把符合where条件的所有数据的a,d,f字段都放到sort_buffer中，然后再在sort_buffer中根据d进行排序，排好之后返回给客户端。大致过程如下：</p><p>1、从索引a中取出 a = &quot;示例&quot;的第一条记录的主键ID</p><p>2、根据主键ID回表，取出a,d,f三个字段，存入sort_buffer</p><p>3、继续查询下一个符合a = &quot;示例&quot;的记录，重读第1-2步骤</p><p>4、在sort_buffer中，根据d进行排序</p><p>5、将排序后的结果集返回给客户端</p><p><img src="`+l+'" alt="1705327004578-ab52ae7b-14ad-447e-b493-b3e06a7f3d74.png"></p><p>以上过程中，如果数据sort buffer放不下了，就会采用临时文件，然后再对临时文件进行归并排序。</p><p>全字段排序的好处就是只对原表进行了一次回表查询（每条记录只需要回表一次），之后的排序好以后就可以直接把需要的字段返回了。所以他的效率比较高。但是他的缺点就是，如果要查询的字段比较多，那么就会比较耗费sort_buffer的空间，使得空间中能存储的数据很少。那么如果要排序的数据量变大，就会要用到临时文件，导致整体的性能下降。</p><p>那么，为了避免这个问题，也可以通过row_id排序的方式。</p><h3 id="row-id-排序" tabindex="-1">row_id 排序 <a class="header-anchor" href="#row-id-排序" aria-label="Permalink to &quot;row_id 排序&quot;">​</a></h3><p>这个也比较容易理解，就是说我们在构建sort_buffer的时候，不要把所有的要查询字段都放进去，只把排序字段这主键放进去就行了。</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>select a,d,f from t2 where a = &quot;example&quot; order by d;</span></span></code></pre></div><p>比如这个SQL，那么只需要把d和id放到sort_buffer中，先按照d进行排序。排好之后，就在根据id，把对应的a,d,f几个字段都查询出来，返回给客户端即可。大致过程如下：</p><p>1、从索引a中取出 a = &quot;示例&quot;的第一条记录的主键ID</p><p>2、根据主键ID回表，取出d这一个字段，存入sort_buffer</p><p>3、继续查询下一个符合a = &quot;示例&quot;的记录，重读第1-2步骤</p><p>4、在sort_buffer中，根据d进行排序</p><p><u>5、再根据ID，回表查询出a,d,f几个字段</u></p><p>6、将结果集返回给客户端</p><p><img src="'+t+'" alt="1705327030869-b238aa06-2977-4c3e-a382-183e6ba98fd8.png"></p><p>以上的第五步，就是比全字段排序算法中多出来的一步，可以看到，这个方案多了一次回表。所以他的效率肯定也要更慢一些。</p><h3 id="如何选择" tabindex="-1">如何选择 <a class="header-anchor" href="#如何选择" aria-label="Permalink to &quot;如何选择&quot;">​</a></h3><p>其实，row_id是MySQL的一种优化算法，他会优先考虑使用全字段排序，只有在他认为字段长度过长，可能会影响效率时，采用row_id的方式排序。并且，能用sort_buffer搞定的情况，MySQL就不会采用临时文件。</p><p>总之就是，速度优先，内存优先、一次回表优先。</p>',49)])])}const _=s(r,[["render",o]]);export{h as __pageData,_ as default};

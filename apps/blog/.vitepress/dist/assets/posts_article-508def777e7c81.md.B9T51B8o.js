@@ -1,0 +1,23 @@
+import{_ as s,o as n,c as e,a7 as p}from"./chunks/framework.CawFhvtN.js";const u=JSON.parse('{"title":"Redis的事务机制是怎样的？","description":"","frontmatter":{"title":"Redis的事务机制是怎样的？","tags":["Redis"]},"headers":[],"relativePath":"posts/article-508def777e7c81.md","filePath":"posts/article-508def777e7c81.md"}'),i={name:"posts/article-508def777e7c81.md"};function t(l,a,r,o,c,d){return n(),e("div",null,[...a[0]||(a[0]=[p(`<h1 id="redis-的事务机制是怎样的" tabindex="-1">Redis 的事务机制是怎样的？ <a class="header-anchor" href="#redis-的事务机制是怎样的" aria-label="Permalink to &quot;Redis 的事务机制是怎样的？&quot;">​</a></h1><h1 id="典型回答" tabindex="-1">典型回答 <a class="header-anchor" href="#典型回答" aria-label="Permalink to &quot;典型回答&quot;">​</a></h1><p>Redis中是支持事务的，他的事务主要目的是保证多个命令执行的原子性，即要在一个原子操作中执行，不会被打断。</p><p>需要注意的是，<strong>Redis的事务是不支持回滚的</strong>。从 Redis 2.6.5 开始，服务器将会在累积命令的过程中检测到错误。然后，在执行 EXEC 期间会拒绝执行事务，并返回一个错误，同时丢弃该事务。如果事务执行过程中发生错误，Redis会继续执行剩余的命令而不是回滚整个事务。</p><blockquote><p>Errors happening after EXEC instead are not handled in a special way: all the other commands will be executed even if some command fails during the transaction.</p><p><a href="https://redis.io/docs/interact/transactions/#errors-inside-a-transaction" target="_blank" rel="noreferrer">https://redis.io/docs/interact/transactions/#errors-inside-a-transaction</a></p></blockquote><p>更多原子性的解释参考：</p><p><a href="./article-4355a315598ee5.html">为什么Lua脚本可以保证原子性？</a></p><p>Redis事务相关的命令主要有以下几个：</p><ul><li>MULTI：标记一个事务块的开始。</li><li>DISCARD：取消事务，放弃执行事务块内的所有命令。</li><li>EXEC：执行所有事务块内的命令。</li><li>UNWATCH：取消 WATCH 命令对所有 key 的监视。</li><li>WATCH key [key ...]：监视一个(或多个) key ，如果在事务执行之前这个(或这些) key 被其他命令所改动，那么事务将被打断。</li></ul><h3 id="" tabindex="-1"><a class="header-anchor" href="#" aria-label="Permalink to &quot;&quot;">​</a></h3><h3 id="事务执行时会有什么错误" tabindex="-1">事务执行时会有什么错误？ <a class="header-anchor" href="#事务执行时会有什么错误" aria-label="Permalink to &quot;事务执行时会有什么错误？&quot;">​</a></h3><p>前面我们提到过，从 Redis 2.6.5 开始，服务器将会在累积命令的过程中检测到错误。但是后面又说事务执行时也会有错误。这里是不是矛盾了？</p><p>其实并不矛盾。</p><p>Redis错误有两种情况，一种是在命令排队的过程就就检测到的错误，比如语法错误，比如内存不够了，等等。在这种错误，会在调用 EXEC 后，命令可能会直接失败。</p><p>还有一种错误，是在调用 EXEC 后，命令执行过程中出现的错误，最常见的就是操作类型不一致，比如对字符串进行列表相关的操作。这种就是在执行过程中才会出现的。</p><p>而后面这种错误，Redis认为是不应该出现的。所以需要在开发阶段就避免，这也是他没有提供回滚的一个重要原因。</p><h1 id="扩展知识" tabindex="-1">扩展知识 <a class="header-anchor" href="#扩展知识" aria-label="Permalink to &quot;扩展知识&quot;">​</a></h1><h2 id="例子" tabindex="-1">例子 <a class="header-anchor" href="#例子" aria-label="Permalink to &quot;例子&quot;">​</a></h2><hr><p>下面是一个使用Jedis客户端，借助事务实现电商下单的例子：</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>Jedis jedis = new Jedis(&quot;localhost&quot;, 6379);</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 开启事务 ： MULTI</span></span>
+<span class="line"><span>Transaction tx = jedis.multi();</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 扣减库存</span></span>
+<span class="line"><span>tx.decrBy(&quot;item:10001:stock&quot;, 1);</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 计算商品总价</span></span>
+<span class="line"><span>tx.mul(100, 2);</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 下单记录</span></span>
+<span class="line"><span>tx.rpush(&quot;orders&quot;, &quot;user:10001,item:10001,amount:2,total:200&quot;);</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 执行事务 ： EXEC</span></span>
+<span class="line"><span>List&lt;Object&gt; result = tx.exec();</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>// 检查事务执行结果</span></span>
+<span class="line"><span>if (result == null) {</span></span>
+<span class="line"><span>    System.out.println(&quot;事务执行失败！&quot;);</span></span>
+<span class="line"><span>} else {</span></span>
+<span class="line"><span>    System.out.println(&quot;事务执行成功，订单已提交！&quot;);</span></span>
+<span class="line"><span>}</span></span></code></pre></div><h2 id="事务和pipeline的区别" tabindex="-1">事务和pipeline的区别 <a class="header-anchor" href="#事务和pipeline的区别" aria-label="Permalink to &quot;事务和pipeline的区别&quot;">​</a></h2><p><a href="./article-d80d0173f8c7ff.html">什么是Redis的Pipeline，和事务有什么区别？</a></p><h2 id="事务和lua的区别" tabindex="-1">事务和Lua的区别 <a class="header-anchor" href="#事务和lua的区别" aria-label="Permalink to &quot;事务和Lua的区别&quot;">​</a></h2><p><a href="./article-d042c9d5cadc2b.html">Redis的事务和Lua之间有哪些区别？</a></p>`,25)])])}const m=s(i,[["render",t]]);export{u as __pageData,m as default};

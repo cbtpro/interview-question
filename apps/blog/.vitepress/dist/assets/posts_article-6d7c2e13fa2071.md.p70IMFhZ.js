@@ -1,0 +1,47 @@
+import{_ as e,o as n,c as p,a7 as o}from"./chunks/framework.CawFhvtN.js";const l="/media/Java%E5%B9%B6%E5%8F%91/a4e2a209d49b21.png",i="/media/Java%E5%B9%B6%E5%8F%91/6ed218bf9f8ea3.png",r="/media/Java%E5%B9%B6%E5%8F%91/4e6e8c0b856f79.png",s="/media/Java%E5%B9%B6%E5%8F%91/a1dc0412cf1201.png",v=JSON.parse('{"title":"到底啥是内存屏障？到底怎么加的？","description":"","frontmatter":{"title":"到底啥是内存屏障？到底怎么加的？","tags":["Java并发"]},"headers":[],"relativePath":"posts/article-6d7c2e13fa2071.md","filePath":"posts/article-6d7c2e13fa2071.md"}'),t={name:"posts/article-6d7c2e13fa2071.md"};function d(c,a,b,h,u,g){return n(),p("div",null,[...a[0]||(a[0]=[o(`<h1 id="到底啥是内存屏障-到底怎么加的" tabindex="-1">到底啥是内存屏障？到底怎么加的？ <a class="header-anchor" href="#到底啥是内存屏障-到底怎么加的" aria-label="Permalink to &quot;到底啥是内存屏障？到底怎么加的？&quot;">​</a></h1><h1 id="典型回答" tabindex="-1">典型回答 <a class="header-anchor" href="#典型回答" aria-label="Permalink to &quot;典型回答&quot;">​</a></h1><p>（无关紧要的话：这个问题也困扰了我好久，之前一直没深究，毕竟这东西离开发太远了，但是最近在volatile的介绍中有很多人问这个东西到底是咋加的，还有的兄弟说我介绍的根本不对，那我就抽空研究了一下，和大家一起学习。但是本文的内容太底层了，我个人觉得了解即可。。。）</p><p>为了保证volatile变量的可见性和禁止指令重排序，Java会在生成的字节码中插入内存屏障来实现。</p><p>我们所说的内存屏障是一种CPU指令，它可以防止CPU及编译器对指令序列进行重排序，从而保证在代码执行过程中，对内存的读写操作按照程序员的意愿来进行。</p><p>关于内存屏障，推荐看一下，Doug Lea写的这篇文章：<a href="https://gee.cs.oswego.edu/dl/jmm/cookbook.html" target="_blank" rel="noreferrer">https://gee.cs.oswego.edu/dl/jmm/cookbook.html</a></p><h3 id="四种屏障" tabindex="-1">四种屏障 <a class="header-anchor" href="#四种屏障" aria-label="Permalink to &quot;四种屏障&quot;">​</a></h3><p>volatile变量的内存屏障是通过一组指令来实现的，包括LoadLoad、LoadStore、StoreStore和StoreLoad。这些指令用于保证在volatile变量的读取和写入操作中，相邻指令之间的顺序不会被改变。</p><ol><li><strong>LoadLoad</strong>：<code>Load1; LoadLoad; Load2</code>，确保 Load1 加载数据先于 Load2 和所有后续加载指令。</li><li><strong>LoadStore</strong>：<code>Load1; LoadStore; Store2</code>，确保 Load1 的数据加载先于 Store2 及其后续存储指令将数据刷新到主内存。</li><li><strong>StoreStore</strong>：<code>Store1; StoreStore; Store2</code>，确保 Store1 的数据在Store2 及所有后续存储指令相关的数据之前对其他处理器可见（即刷新到内存中）</li><li><strong>StoreLoad</strong>：<code>Store1; StoreLoad; Load2</code>，确保 Store1 的数据在 Load2 及其后续加载指令访问的数据之前对其他处理器可见（即刷新到主内存）</li></ol><blockquote><p>这里怎么记呢，就看操作顺序就行了，先load再load，中间加的就是LoadLoad，先Load再Store，中间加的就是LoadStore</p></blockquote><p>但是，Doug Lea也说过，《很难找到一个” 最佳” 的位置使得最大限度地减少执行屏障的总数》，并且在不同的操作系统上，具体的添加屏障的情况也不一致，有些操作系统可以天然保证一些操作不会被重排序。</p><p>那么，如果严格一点的话，最完整的情况应该是这样加内存屏障，对于volatile变量来说：</p><ul><li>在每一个volatile的写(store)之前，加入一个StoreStore屏障和一个LoadStore屏障</li><li>在每一个volatile的写(store)之后，加入一个StoreLoad屏障和一个StroeStore屏障</li><li>在每一个volatile的读(load)之后，加一个LoadLoad屏障和LoadStrore屏障</li></ul><p>即：</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>StoreStore</span></span>
+<span class="line"><span>LoadStore</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>store</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>StoreLoad</span></span>
+<span class="line"><span>StroeStore</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>-----</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>load</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>LoadLoad</span></span>
+<span class="line"><span>LoadStrore</span></span></code></pre></div><p>以上定义可以在JDK的MemoryBarriers.java中找到：</p><p><img src="`+l+`" alt="1703318784115-35593254-5b6f-485c-9613-41b9e67ff010.png"></p><p>但是这只是最严格的情况，在不同的操作系统上面，具体实现方式也不尽相同，这几个内存屏障被定义在<a href="https://github.com/openjdk/jdk/blob/28c82bf18d85be00bea45daf81c6a9d665ac676f/src/hotspot/share/runtime/orderAccess.hpp" target="_blank" rel="noreferrer">orderAccess.hpp</a>中。而且在实际实现时，肯定是能尽可能少的加屏障最好了。</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>class OrderAccess : public AllStatic {</span></span>
+<span class="line"><span> public:</span></span>
+<span class="line"><span>  // barriers</span></span>
+<span class="line"><span>  static void     loadload();</span></span>
+<span class="line"><span>  static void     storestore();</span></span>
+<span class="line"><span>  static void     loadstore();</span></span>
+<span class="line"><span>  static void     storeload();</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>  static void     acquire();</span></span>
+<span class="line"><span>  static void     release();</span></span>
+<span class="line"><span>  static void     fence();</span></span>
+<span class="line"><span>}</span></span></code></pre></div><p>不同操作系统有自己不同的实现：</p><p><img src="`+i+'" alt="1703319789644-62b6375c-1b46-4d32-b014-b70fc2cf8cf7.png"></p><blockquote><p>no-op表示不需要任何操作，操作系统已经天然支持的内存屏障保障。</p><p>acq，表示acquire，表示内存屏障只不允许其后面的读写向前越过屏障，挡后不挡前;</p><p>rel，表示release，表示内存屏障只不允许其前面的读写向后越过屏障，挡前不挡后；</p><p>stlr 的全称是 store release register，包括 StoreStore barrier 和 LoadStore barrier（场景少），通常使用 release 语义将寄存器的值写入内存；</p><p>ldar 的全称是 load acquire register，包括 LoadLoad barrier 和 LoadStore barrier（对，你没看错，我没写错），通常使用 acquire 语义从内存中将值加载入寄存器；</p><p>（这个我觉得不需要被，也不太用关注，只不过注意一下这里的release和acquire等操作就行了，因为看JDK源码的时候，会有响应的代码）</p><p>所以，只需要记住：</p><p>acquire 相当于在 Load 后面加上 LoadLoad，LoadStore</p><p>release 其实相当于在 Store 前面加上 LoadStore 和 StoreStore</p></blockquote><p>那对应到代码实现上，可以在JDK中找到很多具体实现。</p><p><img src="'+r+'" alt="1703319300708-acd6a0d7-304d-4b00-9b6a-5093d33bfff7.png"></p><h3 id="x86实现" tabindex="-1">X86实现 <a class="header-anchor" href="#x86实现" aria-label="Permalink to &quot;X86实现&quot;">​</a></h3><p>再贴一下图，免得往前翻了，重点看X86这行</p><p><img src="'+s+`" alt="1703321140976-f43cb4f1-ddcd-4d7d-8689-d4148fa47087.png"></p><p>比如我们看下X86的实现：orderAccess_windows_x86.hpp、orderAccess_linux_x86.hpp等中这几个方法的实现：</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>inline void OrderAccess::loadload()   { compiler_barrier(); }</span></span>
+<span class="line"><span>inline void OrderAccess::storestore() { compiler_barrier(); }</span></span>
+<span class="line"><span>inline void OrderAccess::loadstore()  { compiler_barrier(); }</span></span>
+<span class="line"><span>inline void OrderAccess::storeload()  { fence(); }</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>inline void OrderAccess::acquire()    { compiler_barrier(); }</span></span>
+<span class="line"><span>inline void OrderAccess::release()    { compiler_barrier(); }</span></span></code></pre></div><p>可以看到，针对X86天然支持的loadload、storestore、loadstore这里没有针对CPU做什么特殊的操作，只是调用编译器屏障的代码了。</p><p>而对于需要处理的storeload，这里单独做了一个实现（以下是orderAccess_windows_x86的实现）。</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>inline void OrderAccess::fence() {</span></span>
+<span class="line"><span>#ifdef AMD64</span></span>
+<span class="line"><span>  StubRoutines_fence();</span></span>
+<span class="line"><span>#else</span></span>
+<span class="line"><span>  __asm {</span></span>
+<span class="line"><span>    lock add dword ptr [esp], 0;</span></span>
+<span class="line"><span>  }</span></span>
+<span class="line"><span>#endif</span><span> // AMD64</span></span>
+<span class="line"><span>  compiler_barrier();</span></span>
+<span class="line"><span>}</span></span></code></pre></div><h3 id="arm实现" tabindex="-1">ARM实现 <a class="header-anchor" href="#arm实现" aria-label="Permalink to &quot;ARM实现&quot;">​</a></h3><p>再贴一下图，免得往前翻了，重点看ARM这行：</p><p><img src="`+s+`" alt="1703321140976-f43cb4f1-ddcd-4d7d-8689-d4148fa47087.png"></p><p>然后再对照着代码：orderAccess_linux_arm.hpp</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>inline void OrderAccess::loadload()   { dmb_ld(); }</span></span>
+<span class="line"><span>inline void OrderAccess::loadstore()  { dmb_ld(); }</span></span>
+<span class="line"><span>inline void OrderAccess::acquire()    { dmb_ld(); }</span></span>
+<span class="line"><span>inline void OrderAccess::storestore() { dmb_st(); }</span></span>
+<span class="line"><span>inline void OrderAccess::storeload()  { dmb_sy(); }</span></span>
+<span class="line"><span>inline void OrderAccess::release()    { dmb_sy(); }</span></span>
+<span class="line"><span>inline void OrderAccess::fence()      { dmb_sy(); }</span></span></code></pre></div><p>可以看到不同的方法是采用不同的方式实现的。</p><h3 id="总结" tabindex="-1">总结 <a class="header-anchor" href="#总结" aria-label="Permalink to &quot;总结&quot;">​</a></h3><p>内存屏障，主要是为了防止CPU及编译器的指令重排的，因为不同的CPU对于内存屏障的支持和实现都不一样，所以在JDK中，虽然定义了四种屏障，但是在具体加屏障过程中可能并不完全一样。</p><p>如果严格来说，那么保证一定不出问题，那么就是在volatile变量的，store前面添加StoreStore、LoadStore；在store后面添加StoreLoad和StoreStore，在load后面添加LoadLoad、LoadStore。</p><p>但是，加太多屏障也会影响性能，因为指令重排也是一个重要的性能优化手段，所以，在实际实现中可能会做一些优化，减少屏障数量，比如X86中，在操作系统上，就只需要针对StoreLoad加屏障。</p>`,42)])])}const S=e(t,[["render",d]]);export{v as __pageData,S as default};

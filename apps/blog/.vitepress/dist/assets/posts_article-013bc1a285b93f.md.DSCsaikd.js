@@ -1,0 +1,12 @@
+import{_ as a,o as n,c as t,a7 as e}from"./chunks/framework.CawFhvtN.js";const h=JSON.parse('{"title":"RowBounds分页的原理是什么？","description":"","frontmatter":{"title":"RowBounds分页的原理是什么？","tags":["MyBatis"]},"headers":[],"relativePath":"posts/article-013bc1a285b93f.md","filePath":"posts/article-013bc1a285b93f.md"}'),p={name:"posts/article-013bc1a285b93f.md"};function l(o,s,i,c,r,d){return n(),t("div",null,[...s[0]||(s[0]=[e(`<h1 id="rowbounds分页的原理是什么" tabindex="-1">RowBounds分页的原理是什么？ <a class="header-anchor" href="#rowbounds分页的原理是什么" aria-label="Permalink to &quot;RowBounds分页的原理是什么？&quot;">​</a></h1><h1 id="典型回答" tabindex="-1">典型回答 <a class="header-anchor" href="#典型回答" aria-label="Permalink to &quot;典型回答&quot;">​</a></h1><p>MyBatis的RowBounds是一个用于分页查询的简单POJO类，它包含两个属性offset和limit，分别表示分页查询的偏移量和每页查询的数据条数。</p><p>**在使用RowBounds进行逻辑分页的时候，我们的SQL语句中是不需要指定分页参数的。**就正常的查询即可，如：</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>&lt;select id=&quot;getUsers&quot; resultType=&quot;User&quot;&gt;</span></span>
+<span class="line"><span>    select * from user</span></span>
+<span class="line"><span>    &lt;where&gt;</span></span>
+<span class="line"><span>        &lt;if test=&quot;name != null&quot;&gt;</span></span>
+<span class="line"><span>            and name like CONCAT(&#39;%&#39;,#{name},&#39;%&#39;)</span></span>
+<span class="line"><span>        &lt;/if&gt;</span></span>
+<span class="line"><span>    &lt;/where&gt;</span></span>
+<span class="line"><span>		order by id</span></span>
+<span class="line"><span>&lt;/select&gt;</span></span></code></pre></div><p>然后，在查询的时候，将RowBounds当做一个参数传递：</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>int offset = 10; // 偏移量</span></span>
+<span class="line"><span>int limit = 5; // 每页数据条数</span></span>
+<span class="line"><span>RowBounds rowBounds = new RowBounds(offset, limit);</span></span>
+<span class="line"><span>List&lt;User&gt; userList = sqlSession.selectList(&quot;getUserList&quot;, null, rowBounds);</span></span></code></pre></div><p>这样，实际上在查询的时候，将会先所有符合条件的记录返回，然后再在内存中进行分页，分页的方式是根据RowBounds中指定的offset和limit进行数据保留，即抛弃掉不需要的数据再返回。</p>`,8)])])}const b=a(p,[["render",l]]);export{h as __pageData,b as default};

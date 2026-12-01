@@ -1,0 +1,29 @@
+import{_ as a,o as e,c as s,a7 as t}from"./chunks/framework.CawFhvtN.js";const k=JSON.parse('{"title":"synchronized和reentrantLock区别？","description":"","frontmatter":{"title":"synchronized和reentrantLock区别？","tags":["Java并发"]},"headers":[],"relativePath":"posts/article-e6fbca42fa299e.md","filePath":"posts/article-e6fbca42fa299e.md"}'),p={name:"posts/article-e6fbca42fa299e.md"};function l(r,n,c,i,o,d){return e(),s("div",null,[...n[0]||(n[0]=[t(`<h1 id="synchronized和reentrantlock区别" tabindex="-1">synchronized和reentrantLock区别？ <a class="header-anchor" href="#synchronized和reentrantlock区别" aria-label="Permalink to &quot;synchronized和reentrantLock区别？&quot;">​</a></h1><h1 id="典型回答" tabindex="-1">典型回答 <a class="header-anchor" href="#典型回答" aria-label="Permalink to &quot;典型回答&quot;">​</a></h1><p>ReentrantLock 和 synchronized 都是用于线程的同步控制，但它们在功能上来说差别还是很大的。对比下来 ReentrantLock 功能明显要丰富的多。</p><p>二者相同点是，都是可重入锁。二者也有很多不同，如：</p><ul><li>synchronized是Java内置特性，而ReentrantLock是通过Java代码实现的。</li><li><strong>synchronized是可以自动获取/释放锁的</strong>，但是<strong>ReentrantLock需要手动获取/释放锁</strong>。</li><li>ReentrantLock还具有响应中断、超时等待等特性。</li><li><strong>ReentrantLock可以实现公平锁和非公平锁</strong>，而<strong>synchronized只是非公平锁</strong>。（<a href="./article-7dd3e1ad6802fd.html">sychronized是非公平锁，那么是如何体现的？</a> ）</li></ul><p>另外，随着JDK21的发布，虚拟线程已经推出，在虚拟线程中，不建议使用synchronized，而是建议用ReentrantLock。</p><p><a href="./article-f61fb96b3cba92.html">为什么虚拟线程不能用synchronized？</a></p><h1 id="扩展知识" tabindex="-1">扩展知识 <a class="header-anchor" href="#扩展知识" aria-label="Permalink to &quot;扩展知识&quot;">​</a></h1><h2 id="reentrantlock用法" tabindex="-1">ReentrantLock用法 <a class="header-anchor" href="#reentrantlock用法" aria-label="Permalink to &quot;ReentrantLock用法&quot;">​</a></h2><p>Java语言直接提供了synchronized关键字用于加锁，但这种锁一是很重，二是获取时必须一直等待，没有额外的尝试机制。</p><p>java.util.concurrent.locks包提供的ReentrantLock用于替代synchronized加锁，ReentrantLock 内部是基于 AbstractQueuedSynchronizer（简称AQS）实现的。</p><p>ReentrantLock是可重入锁，它和synchronized一样，一个线程可以多次获取同一个锁。</p><p>用法：</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>public class Counter {</span></span>
+<span class="line"><span>	private final Lock lock = new ReentrantLock();</span></span>
+<span class="line"><span>	private int count;</span></span>
+<span class="line"><span>	public void add(int n) {</span></span>
+<span class="line"><span>		lock.lock();</span></span>
+<span class="line"><span>		try {</span></span>
+<span class="line"><span>			count += n;</span></span>
+<span class="line"><span>		} finally {</span></span>
+<span class="line"><span>			lock.unlock();</span></span>
+<span class="line"><span>		}</span></span>
+<span class="line"><span>	}</span></span>
+<span class="line"><span>}</span></span></code></pre></div><h3 id="怎么创建公平锁" tabindex="-1">怎么创建公平锁？ <a class="header-anchor" href="#怎么创建公平锁" aria-label="Permalink to &quot;怎么创建公平锁？&quot;">​</a></h3><p>new ReentrantLock() 默认创建的为非公平锁，如果要创建公平锁可以使用 new ReentrantLock(true)。</p><h3 id="lock-和-lockinterruptibly-的区别" tabindex="-1">lock() 和 lockInterruptibly() 的区别 <a class="header-anchor" href="#lock-和-lockinterruptibly-的区别" aria-label="Permalink to &quot;lock() 和 lockInterruptibly() 的区别&quot;">​</a></h3><p>lock() 和 lockInterruptibly() 的区别在于获取锁的途中如果所在的线程中断，lock() 会忽略异常继续等待获取锁，而 lockInterruptibly() 则会抛出 InterruptedException 异常。</p><h3 id="trylock" tabindex="-1">tryLock() <a class="header-anchor" href="#trylock" aria-label="Permalink to &quot;tryLock()&quot;">​</a></h3><p>tryLock(5, TimeUnit.SECONDS) 表示获取锁的最大等待时间为 5 秒，期间会一直尝试获取，而不是等待 5 秒之后再去获取锁。</p><h2 id="reentrantlock-如何实现可重入的" tabindex="-1">ReentrantLock 如何实现可重入的 <a class="header-anchor" href="#reentrantlock-如何实现可重入的" aria-label="Permalink to &quot;ReentrantLock 如何实现可重入的&quot;">​</a></h2><p>可重入锁指的是同一个线程中可以多次获取同一把锁。比如在JAVA中，当一个线程调用一个对象的加锁的方法后,还可以调用其他加同一把锁的方法，这就是可重入锁。</p><p>ReentrantLock 加锁的时候，看下当前持有锁的线程和当前请求的线程是否是同一个，一样就可重入了。 只需要简单得将state值加1，记录当前线程的重入次数即可。</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>if (current == getExclusiveOwnerThread()) {</span></span>
+<span class="line"><span>     int nextc = c + acquires;</span></span>
+<span class="line"><span>     if (nextc &lt; 0)</span></span>
+<span class="line"><span>     	throw new Error(&quot;Maximum lock count exceeded&quot;);</span></span>
+<span class="line"><span>     setState(nextc);</span></span>
+<span class="line"><span>     return true;</span></span>
+<span class="line"><span> }</span></span></code></pre></div><p>同时，在锁进行释放的时候，需要确保state=0的时候才能执行释放资源的动作，也就是说，一个可重入锁，重入了多少次，就得解锁多少次。</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>protected final boolean tryRelease(int releases) {</span></span>
+<span class="line"><span>    int c = getState() - releases;</span></span>
+<span class="line"><span>    if (Thread.currentThread() != getExclusiveOwnerThread())</span></span>
+<span class="line"><span>        throw new IllegalMonitorStateException();</span></span>
+<span class="line"><span>    boolean free = false;</span></span>
+<span class="line"><span>    if (c == 0) {</span></span>
+<span class="line"><span>        free = true;</span></span>
+<span class="line"><span>        setExclusiveOwnerThread(null);</span></span>
+<span class="line"><span>    }</span></span>
+<span class="line"><span>    setState(c);</span></span>
+<span class="line"><span>    return free;</span></span>
+<span class="line"><span>}</span></span></code></pre></div>`,26)])])}const u=a(p,[["render",l]]);export{k as __pageData,u as default};

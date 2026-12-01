@@ -1,0 +1,13 @@
+{
+  "name": "interview-question",
+  "private": true,
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @interview-question/blog dev",
+    "build": "pnpm -r run build",
+    "preview": "pnpm --filter @interview-question/blog preview"
+  }
+}

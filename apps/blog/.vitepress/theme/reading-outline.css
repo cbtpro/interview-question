@@ -1,0 +1,154 @@
+.article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 9px;
+}
+
+.article-tags a {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.article-tags a:hover { text-decoration: underline; }
+
+.article-outline-title {
+  margin: 0 0 8px 17px;
+  color: var(--vp-c-text-1);
+  font-size: .9rem;
+  font-weight: 680;
+}
+
+.article-outline-frame {
+  position: relative;
+}
+
+.article-outline-panel {
+  max-height: max(60px, calc(100dvh - var(--vp-nav-height) - 120px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.article-outline-rail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--vp-c-brand-1);
+  pointer-events: none;
+}
+
+.article-outline-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article-outline-list .article-outline-list {
+  padding-inline-start: 11px;
+}
+
+.article-outline-link {
+  display: block;
+  padding: 4px 8px 4px 17px;
+  border-radius: 5px;
+  color: var(--vp-c-text-2);
+  font-size: .875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.article-outline-link:hover {
+  background: var(--vp-c-default-soft);
+  color: var(--vp-c-text-1);
+}
+
+.article-outline-link[aria-current="location"] {
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
+
+.article-outline-link:focus-visible {
+  outline-offset: -3px;
+}
+
+.article-outline--compact {
+  position: sticky;
+  top: var(--vp-layout-top-height, 0px);
+  z-index: var(--vp-z-index-local-nav, 31);
+  margin-block-end: 16px;
+  padding-block: 3px;
+  background: var(--vp-c-bg);
+}
+
+@media (min-width: 960px) {
+  .article-outline--compact {
+    top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px));
+  }
+}
+
+.article-outline-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 7px;
+  text-align: left;
+}
+
+.article-outline-toggle-label {
+  flex: none;
+  color: var(--vp-c-text-1);
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.article-outline-current {
+  flex: 1;
+  overflow: hidden;
+  color: var(--vp-c-text-2);
+  font-size: .875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.article-outline-chevron {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 2px;
+  border-right: 1.5px solid var(--vp-c-text-2);
+  border-bottom: 1.5px solid var(--vp-c-text-2);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.article-outline-toggle[aria-expanded="true"] .article-outline-chevron {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.article-outline--compact .article-outline-frame {
+  position: absolute;
+  inset: calc(100% + 3px) 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 7px;
+  background: var(--vp-c-bg-elv);
+  box-shadow: var(--vp-shadow-2);
+}
+
+.article-outline--compact .article-outline-panel {
+  max-height: min(60dvh, 360px);
+}
+
+/* VitePress may render a separate fixed “back to top” strip even with its outline off. */
+.Layout:has(.article-outline--compact) > .VPLocalNav.empty.fixed {
+  display: none;
+}

@@ -1,0 +1,14 @@
+import{_ as s,o as e,c as n,a7 as p}from"./chunks/framework.CawFhvtN.js";const t="/media/%E6%9C%AC%E5%9C%B0%E7%BC%93%E5%AD%98/f11d146de94944.png",l="/media/%E6%9C%AC%E5%9C%B0%E7%BC%93%E5%AD%98/b2d0ac60030975.png",f=JSON.parse('{"title":"如何实现多级缓存？","description":"","frontmatter":{"title":"如何实现多级缓存？","tags":["本地缓存"]},"headers":[],"relativePath":"posts/article-c21bd23932ef71.md","filePath":"posts/article-c21bd23932ef71.md"}'),i={name:"posts/article-c21bd23932ef71.md"};function c(r,a,o,d,h,u){return e(),n("div",null,[...a[0]||(a[0]=[p('<h1 id="如何实现多级缓存" tabindex="-1">如何实现多级缓存？ <a class="header-anchor" href="#如何实现多级缓存" aria-label="Permalink to &quot;如何实现多级缓存？&quot;">​</a></h1><h1 id="典型回答" tabindex="-1">典型回答 <a class="header-anchor" href="#典型回答" aria-label="Permalink to &quot;典型回答&quot;">​</a></h1><p><a href="./article-b7ec79715e2497.html">说一说多级缓存是如何应用的？</a></p><p>本文重点说一说在Java应用中，多级缓存如何实现。</p><p>多级缓存是比较常见的一种性能优化的手段，一般来说就是本地缓存+分布式缓存。</p><p>本地缓存一般采用Caffeine和Guava，这两种是性能比较高的本地缓存的框架。他们都提供了缓存的过期、管理等功能。</p><p>分布式缓存一般采用Redis、Memcached等分布式缓存框架。</p><p>在做多级缓存的方案中，会先查询本地缓存，如果本地缓存查不到，再查询分布式缓存。并且在分布式缓存中查询到之后保存到本地缓存中一份。</p><p><img src="'+t+'" alt="1690547117195-6af0bb11-aa25-4013-a02a-4f583a717cd6.png"></p><p>有些特殊场景，如黑名单场景，本地缓存也会用bloom filter来充当，因为bloom filter是有假阳性的特性的，所以命中后需要在查一次分布式缓存，如果没命中则直接返回。</p><p><img src="'+l+`" alt="1690547156212-e31ee3a2-d497-4cd9-8cd8-844aebb992e3.png"></p><p>简单代码逻辑如下：</p><div class="language-plain vp-adaptive-theme"><button title="Copy Code" class="copy"></button><span class="lang">plain</span><pre class="shiki shiki-themes github-light github-dark vp-code" tabindex="0"><code><span class="line"><span>public String query(String key){</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>	String localResult = localCache.get(key);</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>	if(localResult == null){</span></span>
+<span class="line"><span>  	String remoteResult = remoteCache.get(key);</span></span>
+<span class="line"><span>  	if(remoteResult != null){</span></span>
+<span class="line"><span>    	localCache.put(remoteResult);</span></span>
+<span class="line"><span>    }</span></span>
+<span class="line"><span>  }</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>	return localResult;</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>}</span></span></code></pre></div><h1 id="扩展知识" tabindex="-1">扩展知识 <a class="header-anchor" href="#扩展知识" aria-label="Permalink to &quot;扩展知识&quot;">​</a></h1><h2 id="一致性问题" tabindex="-1">一致性问题 <a class="header-anchor" href="#一致性问题" aria-label="Permalink to &quot;一致性问题&quot;">​</a></h2><p>使用多级缓存，比较大的问题就是一致性如何保证，因为用到了本地缓存，而一个集群中有很多台服务器，每个服务器上面的本地缓存内容都不一样。</p><p>这个是使用本地缓存的最大的劣势了，但是这个问题是在提升性能的情况下不可避免的带来的副作用。</p><p><a href="./article-d05e419776ad7c.html">如何保证本地缓存的一致性？</a></p>`,18)])])}const b=s(i,[["render",c]]);export{f as __pageData,b as default};
