@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { installArticleImageDimensions } from './article-image-dimensions.mts'
 import { codeGrammars } from './code-grammars.mts'
 import { installCodeHighlighting } from './code-highlighting.mts'
 
@@ -10,7 +11,10 @@ export default defineConfig({
   markdown: {
     languages: codeGrammars,
     defaultHighlightLang: 'code',
-    config: installCodeHighlighting,
+    config(markdown) {
+      installCodeHighlighting(markdown)
+      installArticleImageDimensions(markdown)
+    },
   },
   vite: {
     server: {
