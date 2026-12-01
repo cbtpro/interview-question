@@ -7,6 +7,8 @@ markdownStyles: false
 
 <script setup>
 import KnowledgeGraph from './.vitepress/components/KnowledgeGraph.vue'
+import LearningDashboard from './.vitepress/components/LearningDashboard.vue'
 </script>
 
 <KnowledgeGraph />
+<LearningDashboard />

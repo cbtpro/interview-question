@@ -4,6 +4,8 @@ import { defineComponent, h } from 'vue'
 import { normalizePostTags } from '../postMetadata.mts'
 import ArticleImageGallery from './ArticleImageGallery.vue'
 import ArticleOutline from './ArticleOutline.vue'
+import ReadingProgress from './ReadingProgress.vue'
+import StudyPathLinks from './StudyPathLinks.vue'
 import './reading-outline.css'
 
 const Layout = defineComponent({
@@ -15,12 +17,12 @@ const Layout = defineComponent({
       'aside-top': () => h('div', { id: 'article-outline-desktop' }),
       'doc-before': () => {
         const tags = normalizePostTags(frontmatter.value.tags)
-        if (!tags.length) return null
-        return h('nav', { class: 'article-tags', 'aria-label': '文章标签' }, tags.map((tag) =>
+        const tagList = tags.length ? h('nav', { class: 'article-tags', 'aria-label': '文章标签' }, tags.map((tag) =>
           h('a', { key: tag, href: withBase('/posts/?tag=' + encodeURIComponent(tag)) }, tag),
-        ))
+        )) : null
+        return [tagList, h(ReadingProgress)]
       },
-      'doc-after': () => h(ArticleImageGallery),
+      'doc-after': () => [h(StudyPathLinks), h(ArticleImageGallery)],
     })
   },
 })
