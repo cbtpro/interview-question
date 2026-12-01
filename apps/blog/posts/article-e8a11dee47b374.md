@@ -25,7 +25,7 @@ Spring的Bean是否线程安全，这个要取决于他的作用域。Spring的B
 
 
 
-[能不能谈谈你对线程安全的理解？](article-e78f0b92c522cc.md#Dg2zO)
+[能不能谈谈你对线程安全的理解？](article-e78f0b92c522cc.md)
 
 
 

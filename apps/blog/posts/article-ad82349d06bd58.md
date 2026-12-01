@@ -110,7 +110,7 @@ tags:
 
 
 
-[RPC接口返回中，使用基本类型还是包装类？](article-16d1d4bd872ab9.md#JD3iV)
+[RPC接口返回中，使用基本类型还是包装类？](article-16d1d4bd872ab9.md)
 
 
 

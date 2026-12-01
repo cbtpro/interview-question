@@ -17,9 +17,9 @@ tags:
 
 
 
-[](article-a64b7c1eb59f1b.md)
+[synchronized的锁升级过程是怎样的？](article-a64b7c1eb59f1b.md)
 
-[](article-b35f091c891071.md)
+[synchronized升级过程中有几次自旋？](article-b35f091c891071.md)
 
 
 

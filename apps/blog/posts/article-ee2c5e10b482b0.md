@@ -31,7 +31,7 @@ tags:
 
 
 
-[什么是DDoS攻击？如何防止被攻击？](article-490db7c5652645.md#0cbf18a0)
+[什么是DDoS攻击？如何防止被攻击？](article-490db7c5652645.md)
 
 
 

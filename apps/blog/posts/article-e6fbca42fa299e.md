@@ -24,7 +24,7 @@ ReentrantLock 和 synchronized 都是用于线程的同步控制，但它们在�
 
 
 
-[为什么虚拟线程不能用synchronized？](article-f61fb96b3cba92.md)
+[虚拟线程使用 synchronized 会被固定吗？](article-f61fb96b3cba92.md)
 
 
 

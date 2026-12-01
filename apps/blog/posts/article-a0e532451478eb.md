@@ -57,7 +57,7 @@ on trade.orders.user_id = customer.users.id
 ### 数据冗余
 
 
-[为什么大厂不建议使用多表join？](article-3ee306c0e2d097.md#R2JoQ)
+[为什么大厂不建议使用多表join？](article-3ee306c0e2d097.md)
 
 
 

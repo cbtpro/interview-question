@@ -47,4 +47,4 @@ tags:
 
 # 知识扩展
 ## 什么是BitSet
-[Set是如何保证元素不重复的](article-6dcedc7fed63ea.md#deT38)
+[Set是如何保证元素不重复的](article-6dcedc7fed63ea.md)

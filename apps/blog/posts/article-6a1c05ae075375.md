@@ -33,7 +33,7 @@ tags:
 
 
 
-[新生代如果只有一个Eden+一个Survivor可以吗？](article-1baa8a94dd0eb6.md#rx6Hh)
+[新生代如果只有一个Eden+一个Survivor可以吗？](article-1baa8a94dd0eb6.md)
 
 
 

@@ -33,7 +33,7 @@ MySQL中的数据库表会存在物理存储碎片，这种情况通常发生在
 
 
 
-[什么是InnoDB的页分裂和页合并](article-88c02d70bf475c.md#QAWkG)
+[什么是InnoDB的页分裂和页合并](article-88c02d70bf475c.md)
 
 
 

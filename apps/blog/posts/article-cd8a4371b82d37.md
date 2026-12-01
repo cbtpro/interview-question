@@ -109,9 +109,9 @@ Q：线程池的原理介绍一下？JAVA中如何创建线程池？线程池有
 
 
 
-关于线程池，请参考：[](article-d9503bb97177cb.md)
+关于线程池，请参考：[什么是线程池，如何实现的？](article-d9503bb97177cb.md)
 
-线程数：[](article-4afb1d4fc6c4ce.md)
+线程数：[线程数设定成多少更合适？](article-4afb1d4fc6c4ce.md)
 
 
 
@@ -122,7 +122,7 @@ Q：线程池的原理介绍一下？JAVA中如何创建线程池？线程池有
 
 
 
-关于线程的创建方式，请参考：[](article-3e44c19ac28f0a.md)
+关于线程的创建方式，请参考：[创建线程有几种方式？](article-3e44c19ac28f0a.md)
 
 
 
@@ -139,11 +139,11 @@ WAITING和TIMED_WAITING
 
 
 
-run和start区别问题：[](article-311a5c3dd7ca2b.md#t6Mya)
+run和start区别问题：[run 方法和 start 方法的区别](article-311a5c3dd7ca2b.md#run方法和start方法区别)
 
-守护线程&虚拟机shutdown问题：[](article-1a157d718a6054.md)
+守护线程&虚拟机shutdown问题：[什么是守护线程，和普通线程有什么区别？](article-1a157d718a6054.md)
 
-waiting&timed_waiting问题：[](article-cda6315942ac79.md#pvTzP)
+waiting&timed_waiting问题：[线程有几种状态，状态之间的流转是怎样的？](article-cda6315942ac79.md)
 
 
 
@@ -160,11 +160,11 @@ JAVA中的CAS怎么实现的？如何保证的原子性，
 
 
 
-CAS的问题：[](article-c48d1e0928ff03.md)
+CAS的问题：[什么是CAS？存在什么问题？](article-c48d1e0928ff03.md)
 
-CAS与自旋：[](article-13d134016866d3.md)
+CAS与自旋：[CAS一定有自旋吗？](article-13d134016866d3.md)
 
-CAS的实现：[](article-d39fca38584644.md)
+CAS的实现：[CAS在操作系统层面是如何保证原子性的？](article-d39fca38584644.md)
 
 
 
@@ -179,9 +179,9 @@ CAS的实现：[](article-d39fca38584644.md)
 
 
 
-有了sync为什么还需要volatile： [](article-28ecdb379a4014.md)
+有了sync为什么还需要volatile： [有了synchronized为什么还需要volatile?](article-28ecdb379a4014.md)
 
-内存屏障：[](article-528815c511510c.md#rNo8M)
+内存屏障：[volatile能保证原子性吗？为什么？](article-528815c511510c.md)
 
 
 
@@ -192,7 +192,7 @@ CAS的实现：[](article-d39fca38584644.md)
 
 
 
-枚举单例的好处：[](article-b404fefe8facc5.md)
+枚举单例的好处：[Java中的枚举有什么特点和好处](article-b404fefe8facc5.md)
 
 
 
@@ -214,6 +214,6 @@ CAS的实现：[](article-d39fca38584644.md)
 
 
 
-聚簇索引：[](article-ed67c44b85a53e.md)
+聚簇索引：[InnoDB中的索引类型？](article-ed67c44b85a53e.md)
 
-回表、索引下推、覆盖索引：[](article-3615d88e7dcf9b.md)
+回表、索引下推、覆盖索引：[什么是回表，怎么减少回表的次数？](article-3615d88e7dcf9b.md)

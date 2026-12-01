@@ -70,7 +70,7 @@ tags:
   
 
 
-[分布式锁有几种实现方式？](article-3223afdae30a2a.md#CJQP3)
+[分布式锁有几种实现方式？](article-3223afdae30a2a.md)
 
 
 

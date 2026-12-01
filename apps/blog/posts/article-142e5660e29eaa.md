@@ -72,9 +72,9 @@ Seata框架用了干什么？分布式事务有哪些方案？TCC详细介绍下
 
 
 
-接口性能优化方案：[](article-828e1515de6add.md)
+接口性能优化方案：[服务端接口性能优化有哪些方案？](article-828e1515de6add.md)
 
-高并发思路：[](article-afbafb47cc864c.md)
+高并发思路：[如何设计一个能够支持高并发的系统？](article-afbafb47cc864c.md)
 
 
 
@@ -93,15 +93,15 @@ Seata框架用了干什么？分布式事务有哪些方案？TCC详细介绍下
 
 
 
-热点问题：[](article-17b543e613b440.md)
+热点问题：[什么是热Key问题，如何解决热key问题](article-17b543e613b440.md)
 
-缓存一致性问题：[](article-34eac930fe6627.md)
+缓存一致性问题：[如何解决Redis和数据库的一致性问题？](article-34eac930fe6627.md)
 
-本地缓存：[](article-4641324ac04c09.md)
+本地缓存：[如何实现本地缓存？](article-4641324ac04c09.md)
 
-LRU:[](article-935e7df5a0b13c.md)
+LRU:[你知道哪些缓存失效算法？](article-935e7df5a0b13c.md)
 
-LRU实现：[](article-0f2114a54b17ef.md)
+LRU实现：[实现 LRU 缓存，支持 get 和 put](article-0f2114a54b17ef.md)
 
 
 
@@ -116,11 +116,11 @@ Redis的线程模型是怎样的？多路复用如何实现的？redis所有模�
 
 
 
-Redis&Memcached:[](article-36a3916888312f.md)
+Redis&Memcached:[Redis 与 Memcached 有什么区别？](article-36a3916888312f.md)
 
-Redis线程模型：[](article-8ba4920a863aaa.md)
+Redis线程模型：[为什么Redis设计成单线程也能这么快？](article-8ba4920a863aaa.md)
 
-Redis多线程：[](article-d261526abea77a.md)
+Redis多线程：[为什么Redis 6.0引入了多线程？](article-d261526abea77a.md)
 
 
 
@@ -131,7 +131,7 @@ Redis多线程：[](article-d261526abea77a.md)
 
 
 
-OOM问题排查：[](article-a11e16bfe982d8.md)
+OOM问题排查：[OOM问题排查过程](article-a11e16bfe982d8.md)
 
 
 
@@ -148,11 +148,11 @@ FullGC的触发条件是什么？老年代满了、空间分配担保失败、
 
 
 
-垃圾回收器区别：[](article-ada518aeb77a60.md)
+垃圾回收器区别：[新生代和老年代的垃圾回收器有何区别？](article-ada518aeb77a60.md)
 
-G1：[](article-e96eb3ca3a1fc6.md)
+G1：[为什么G1从JDK 9之后成为默认的垃圾回收器？](article-e96eb3ca3a1fc6.md)
 
-FullGC触发条件&分配担保：[](article-bc1556e68d53d9.md)
+FullGC触发条件&分配担保：[YoungGC和FullGC的触发条件是什么？](article-bc1556e68d53d9.md)
 
 
 
@@ -165,7 +165,7 @@ Dubbo一次服务调用过程是怎样的？
 
 
 
-Dubbo调用过程：[](article-6b921e2035614e.md)
+Dubbo调用过程：[Dubbo的整体架构是怎么样的？](article-6b921e2035614e.md)
 
 如何实现一个RPC框架：
 
@@ -180,11 +180,11 @@ Zk可以用来做什么？用在哪些场景中？注册中心、分布式锁、
 
 
 
-zk选主：[](article-0e2d834f5c6b18.md)
+zk选主：[Zookeeper是选举机制是怎样的？](article-0e2d834f5c6b18.md)
 
-zk脑裂：[](article-e4bcc5f90c89b9.md)
+zk脑裂：[什么是脑裂？如何解决？](article-e4bcc5f90c89b9.md)
 
-zk使用场景：[](article-22ae7df2c95efa.md)
+zk使用场景：[Zookeeper的典型应用场景有哪些？](article-22ae7df2c95efa.md)
 
 
 
@@ -195,9 +195,9 @@ Seata框架用了干什么？分布式事务有哪些方案？TCC详细介绍下
 
 
 
-分布式事务：[](article-fe08bffacbe12f.md)
+分布式事务：[常见的分布式事务有哪些？](article-fe08bffacbe12f.md)
 
-TCC：[](article-35012c3c9c2b5f.md)
+TCC：[什么是TCC，和2PC有什么区别？](article-35012c3c9c2b5f.md)
 
 
 
@@ -208,6 +208,6 @@ TCC：[](article-35012c3c9c2b5f.md)
 
 
 
-架构设计原则：[](article-19a57be679b758.md)
+架构设计原则：[常见的架构设计原则有哪些？](article-19a57be679b758.md)
 
-[](article-03981faeee800f.md)
+[架构设计中最重要的三个要素是什么？](article-03981faeee800f.md)

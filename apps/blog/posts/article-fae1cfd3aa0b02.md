@@ -76,11 +76,11 @@ Netty相比原生的IO模型有啥优势？封装NIO、粘包/拆包、IO多路�
 
 
 
-[](article-377826c779c22a.md)
+[为什么Netty适合做网络编程？](article-377826c779c22a.md)
 
 
 
-[](article-ab85224109d90a.md)
+[什么是堆外内存？如何使用堆外内存？](article-ab85224109d90a.md)
 
 
 
@@ -93,11 +93,11 @@ Innodb的索引结构和myisam有区别吗？myisam有聚簇索引吗？
 
 
 
-[](article-5f194e6c1d60c2.md)
+[InnoDB为什么使用B+树实现索引？](article-5f194e6c1d60c2.md)
 
 
 
-[](article-6405a8c9c8b297.md)
+[MyISAM 的索引结构是怎么样的，它存在的问题是什么？](article-6405a8c9c8b297.md)
 
 
 
@@ -112,7 +112,7 @@ Innodb的索引结构和myisam有区别吗？myisam有聚簇索引吗？
 
 
 
-[](article-a3f83d11d6d52c.md)
+[设计索引的时候有哪些原则？](article-a3f83d11d6d52c.md)
 
 
 
@@ -127,11 +127,11 @@ Mysql优化器都会做哪些方面的优化？索引选择。
 
 
 
-[](article-771f7d67220f30.md)
+[where条件的顺序影响使用索引吗？](article-771f7d67220f30.md)
 
 
 
-[](article-415cc71ecc24ac.md)
+[用了索引还是很慢，可能是什么原因？](article-415cc71ecc24ac.md)
 
 
 
@@ -146,11 +146,11 @@ Mysql优化器都会做哪些方面的优化？索引选择。
 
 
 
-[](article-4e99dd84ad466f.md)
+[慢SQL的问题如何排查？](article-4e99dd84ad466f.md)
 
 
 
-[](article-415cc71ecc24ac.md)
+[用了索引还是很慢，可能是什么原因？](article-415cc71ecc24ac.md)
 
 
 
@@ -165,7 +165,7 @@ using index是什么意思？using where一定没走索引吗？
 
 
 
-[](article-4c4642e952ed8b.md)
+[SQL执行计划分析的时候，要关注哪些信息？](article-4c4642e952ed8b.md)
 
 
 
@@ -176,7 +176,7 @@ Mysql的主从原理介绍一下。主从延迟如何排查？
 
 
 
-[](article-43cc71f60ba968.md)
+[MySQL主从复制的过程](article-43cc71f60ba968.md)
 
 
 
@@ -187,7 +187,7 @@ Mysql中用like能走索引吗？‘abc%’可以，‘%abc’这种有办法优
 
 
 
-[](article-f424467e9bb273.md)
+[MySQL中like的模糊查询如何优化](article-f424467e9bb273.md)
 
 
 
@@ -198,7 +198,7 @@ Mysql了解过8.0吗？
 
 
 
-[](article-c04df12ddb17e0.md)
+[MySQL 5.x和8.0有什么区别？](article-c04df12ddb17e0.md)
 
 
 
@@ -211,11 +211,11 @@ redis有一批key瞬时过期了，除了影响数据库，还有其他影响吗
 
 
 
-[](article-3b04dca268fb35.md)
+[什么是缓存击穿、缓存穿透、缓存雪崩？](article-3b04dca268fb35.md)
 
 
 
-[](article-29059042974c29.md)
+[Redis中有一批key瞬间过期，为什么其它key的读写效率会降低？](article-29059042974c29.md)
 
 
 
@@ -228,7 +228,7 @@ Key过期会立即删除吗？
 
 
 
-[](article-7fc018280994f5.md)
+[Redis中key过期了一定会立即删除吗](article-7fc018280994f5.md)
 
 
 
@@ -239,7 +239,7 @@ redis的big key问题？很大是多大？会有什么问题？如何解决呢�
 
 
 
-[](article-d3062209acbf83.md)
+[什么是大Key问题，如何解决？](article-d3062209acbf83.md)
 
 
 
@@ -254,4 +254,4 @@ redis的big key问题？很大是多大？会有什么问题？如何解决呢�
 
 
 
-[](article-4aef423d099e83.md)
+[如果单表数据量大，只能考虑分库分表吗？](article-4aef423d099e83.md)

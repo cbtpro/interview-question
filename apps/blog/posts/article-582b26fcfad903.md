@@ -11,7 +11,7 @@ Mybatis的缓存机制有两种：一级缓存和二级缓存。Mybatis缓存的
 
 
 
-[Mybatis的工作原理？](article-aee67ba0e9652b.md#ChWfe)
+[Mybatis的工作原理？](article-aee67ba0e9652b.md)
 
 ## 一级缓存
 在同一个会话中，Mybatis会将执行过的SQL语句的结果缓存到内存中，下次再执行相同的SQL语句时，会先查看缓存中是否存在该结果，如果存在则直接返回缓存中的结果，不再执行SQL语句。一级缓存是默认开启的，可以通过在Mybatis的配置文件中设置禁用或刷新缓存来控制缓存的使用。

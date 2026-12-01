@@ -86,9 +86,9 @@ ZSET是如何实现的？跳表的查询、插入的时间复杂度是多少？
 
 
 
-不能用浮点数表示金额：[](article-84ed6966b4630a.md)
+不能用浮点数表示金额：[为什么不能用浮点数表示金额？](article-84ed6966b4630a.md)
 
-bigdecimal比较：[](article-bc78e3467f8d09.md)
+bigdecimal比较：[为什么不能用BigDecimal的equals方法做等值比较？](article-bc78e3467f8d09.md)
 
 
 
@@ -103,7 +103,7 @@ bigdecimal比较：[](article-bc78e3467f8d09.md)
 
 核心的业务单据模型以及主要的状态机流转，通过这个考察一个候选人对于自己的项目的熟悉程度
 
-[](article-2d266388e68dad.md) 
+[什么是状态机，能描述一下状态机的实现原理吗？](article-2d266388e68dad.md)
 
 
 
@@ -118,7 +118,7 @@ Redis和zk的分布式锁各自有什么优缺点？redis的分布式锁提前�
 
 
 
-redis分布式锁：[](article-eee6a9ccdc239e.md)
+redis分布式锁：[如何用SETNX实现分布式锁？](article-eee6a9ccdc239e.md)
 
 
 
@@ -137,17 +137,17 @@ ZSET是如何实现的？跳表的查询、插入的时间复杂度是多少？
 
 
 
-lua的原子性：[](article-4355a315598ee5.md)
+lua的原子性：[为什么Lua脚本可以保证原子性？](article-4355a315598ee5.md)
 
-redis集群模式：[](article-f2e738eb3ba2eb.md)
+redis集群模式：[介绍一下Redis的集群模式？](article-f2e738eb3ba2eb.md)
 
-zset：[](article-72dbc92bfff887.md)
+zset：[Redis中的Zset是怎么实现的？](article-72dbc92bfff887.md)
 
-sds：[](article-34f82aec139ddc.md)
+sds：[Redis为什么要自己定义SDS？](article-34f82aec139ddc.md)
 
-穿透、雪崩、击穿：[](article-3b04dca268fb35.md) 
+穿透、雪崩、击穿：[什么是缓存击穿、缓存穿透、缓存雪崩？](article-3b04dca268fb35.md)
 
-热key：[](article-17b543e613b440.md)
+热key：[什么是热Key问题，如何解决热key问题](article-17b543e613b440.md)
 
 
 
@@ -158,7 +158,7 @@ sds：[](article-34f82aec139ddc.md)
 
 
 
-[](article-c3110579506a4e.md)
+[如何实现"查找附近的人"功能？](article-c3110579506a4e.md)
 
 
 
@@ -171,9 +171,9 @@ sds：[](article-34f82aec139ddc.md)
 
 
 
-[](article-ea0496af75f4fa.md)
+[让你设计一个订单号生成服务，该怎么做?](article-ea0496af75f4fa.md)
 
-[](article-c7728fc009bea1.md)
+[什么是雪花算法，怎么保证不重复的？](article-c7728fc009bea1.md)
 
 
 
@@ -184,4 +184,4 @@ sds：[](article-34f82aec139ddc.md)
 
 
 
-[](article-6982e87eec38f5.md)
+[什么样的架构才算是好的架构？](article-6982e87eec38f5.md)

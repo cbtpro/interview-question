@@ -175,7 +175,7 @@ public final class T extends Enum
 
 
 
-[如何破坏单例模式？](article-ae80c00a74ef86.md#WKH7c)
+[如何破坏单例模式？](article-ae80c00a74ef86.md)
 
 
 

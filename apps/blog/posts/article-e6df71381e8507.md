@@ -7,7 +7,7 @@ tags:
 # 为什么虚拟线程尽量避免使用ThreadLocal
 
 # 典型回答
-在使用虚拟线程的时候，不建议使用ThreadLocal，这是JDK官网文档中提到的。
+虚拟线程支持 `ThreadLocal` 和 `InheritableThreadLocal`。由于一个应用可能同时创建大量虚拟线程，每个线程保存的值会放大整体的内存成本。尤其不宜把数据库连接等昂贵资源缓存为虚拟线程的局部变量，因为每个任务通常使用自己的虚拟线程。参见 [JDK 25 虚拟线程指南](https://docs.oracle.com/en/java/javase/25/core/virtual-threads.html)。
 
 
 
@@ -15,19 +15,19 @@ tags:
 
 
 
-虚拟线程是支持ThreadLocal的，但由于可能创建的虚拟线程数量巨大，不当使用ThreadLocal可能导致内存泄漏等问题。如果需要，可以考虑使用作用域局部变量（Scope-local variables）作为替代方案。
+请求身份、租户信息等只需沿调用链传递的数据，可以考虑使用 `ScopedValue`。
 
 
 
-[Scoped Values](https://openjdk.org/jeps/429)，是JEP429中带来的一个特性，在JDK 21中已经推出了预览版。是Java中一种提供在特定执行范围内共享变量的机制，这种机制旨在为虚拟线程和结构化并发提供更好的支持。**与ThreadLocal变量不同，作用域局部变量不是绑定到线程上的，而是绑定到特定的执行范围或上下文。**这使得在使用虚拟线程时，管理跨任务共享的状态变得更加方便和安全。
+[Scoped Values](https://openjdk.org/jeps/429) 在 JDK 20 孵化，在 JDK 21 进入预览，并通过 [JEP 506](https://openjdk.org/jeps/506) 在 JDK 25 正式发布。`ScopedValue` 的绑定属于当前线程，并且只在指定代码的动态作用域内有效。普通新线程不会自动继承绑定，结构化并发创建的子任务可以继承。
 
 
 
-与 Thread Local 不同的是，Scoped Value的值是不可变的。他的用法和ThreadLocal比较像：
+建立绑定后，调用链可以读取它。嵌套作用域可以暂时建立新的绑定，退出时会恢复外层绑定。绑定不能直接修改，但它指向的对象仍可能可变。下例演示如何沿请求处理的调用链传递身份：
 
 
 
-```javascript
+```java
 class Server {
     final static ScopedValue<Principal> PRINCIPAL =  ScopedValue.newInstance(); 
 
@@ -50,4 +50,4 @@ class DBAccess {
 
 
 
-因为这个特性目前还是预览版，并没有正式推出（截止24.3），所以暂时不做过多介绍了，后续推出正式版了，特性语法确定了再展开吧。
+参见 [Java 25 ScopedValue API](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ScopedValue.html)。

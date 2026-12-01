@@ -41,7 +41,7 @@ volatile除了可以保证数据的可见性之外，还有一个强大的功能
 
 
 
-[有了synchronized为什么还需要volatile?](article-28ecdb379a4014.md#wyvtu)
+[有了synchronized为什么还需要volatile?](article-28ecdb379a4014.md)
 
 
 

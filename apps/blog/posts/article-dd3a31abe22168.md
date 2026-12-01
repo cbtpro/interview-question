@@ -169,7 +169,7 @@ protected void cancelExpirationRenewal(Long threadId) {
 
 
 
-那么通过 [](article-6fde61da7028ac.md) 我们知道，续期是需要依赖EXPIRATION_RENEWAL_MAP的，如果某个线程不在EXPIRATION_RENEWAL_MAP里面了，就不会再被续期了。
+那么通过 [Redisson的watchdog机制是怎么样的？](article-6fde61da7028ac.md) 我们知道，续期是需要依赖EXPIRATION_RENEWAL_MAP的，如果某个线程不在EXPIRATION_RENEWAL_MAP里面了，就不会再被续期了。
 
 
 

@@ -39,4 +39,4 @@ tags:
 
 
 
-[分表后全局ID如何生成？](article-3e83cb30906b66.md#LuSuB)
+[分表后全局ID如何生成？](article-3e83cb30906b66.md)

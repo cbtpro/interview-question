@@ -104,7 +104,7 @@ AOF能保证不丢吗？混合模式为什么数据就不丢？
 
 
 
-Redis的持久化机制：[](article-4bf58dc3a8e39d.md)
+Redis的持久化机制：[Redis的持久化机制是怎样的？](article-4bf58dc3a8e39d.md)
 
 
 
@@ -150,9 +150,9 @@ MQ实现最终一致性，具体是怎么做的？补偿机制怎么做？
 
 这里考察的其实是分布式系统的数据一致性问题，也就是分布式事务的问题。
 
-分布式事务：[](article-fe08bffacbe12f.md)
+分布式事务：[常见的分布式事务有哪些？](article-fe08bffacbe12f.md)
 
-事务消息：[](article-8714c9b1fbeaba.md)
+事务消息：[RocketMQ的事务消息是如何实现的？](article-8714c9b1fbeaba.md)
 
 
 
@@ -165,7 +165,7 @@ Redis都在哪些场景中用？缓存、token，
 
 缓存、排行榜、计数器应用、共享Session、分布式锁、社交网络、消息队列、位操作
 
-[](article-f027bf8d47970e.md)
+[除了做缓存，Redis还能用来干什么？](article-f027bf8d47970e.md)
 
 
 
@@ -189,7 +189,7 @@ Redis都在哪些场景中用？缓存、token，
 
 分布式锁的多种实现方式：
 
-缓存穿透问题：[](article-3b04dca268fb35.md)
+缓存穿透问题：[什么是缓存击穿、缓存穿透、缓存雪崩？](article-3b04dca268fb35.md)
 
 
 
@@ -202,7 +202,7 @@ Redis都在哪些场景中用？缓存、token，
 
 
 
-threadlocal：[](article-a8114d5e4f43e6.md)
+threadlocal：[什么是ThreadLocal，如何实现的？](article-a8114d5e4f43e6.md)
 
 
 
@@ -217,6 +217,6 @@ Hashmap在1.8中除了引入红黑树、还有其他改动吗？为什么头插�
 
 
 
-头插法&尾插法：[](article-6ecdc1c1fd2191.md)
+头插法&尾插法：[HashMap用在并发场景中有什么问题？](article-6ecdc1c1fd2191.md)
 
-hashmap的扩容：[](article-578c2d0125955e.md)
+hashmap的扩容：[HashMap是如何扩容的？](article-578c2d0125955e.md)

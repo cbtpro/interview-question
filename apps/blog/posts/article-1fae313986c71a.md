@@ -13,7 +13,7 @@ Tomcat的类加载机制是指Tomcat在运行时如何加载和管理Java类。T
 
 
 
-[什么是双亲委派？如何破坏？](article-59251a2bda55d7.md#jVIic)
+[什么是双亲委派？如何破坏？](article-59251a2bda55d7.md)
 
 
 

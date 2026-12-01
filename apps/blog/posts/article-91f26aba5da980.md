@@ -99,7 +99,7 @@ CREATE TABLE Orders (
 
 
 
-[分表字段如何选择？](article-912edd3bd6150c.md#LDks0)
+[分表字段如何选择？](article-912edd3bd6150c.md)
 
 
 

@@ -27,7 +27,7 @@ SQL-92 标准定义了 4 种隔离级别来解决脏读、幻读、不可重复�
 
 
 
-**提交读(Read committed)**也可以翻译成读已提交，通过名字也可以分析出，在一个事务修改数据过程中，如果事务还没提交，其他事务不能读该数据。所以，这种隔离级别是可以避免脏读的发生的。
+**提交读（Read Committed）**可以避免脏读。一个事务无法读到另一个事务尚未提交的修改。在 InnoDB 中，普通查询仍可以读到修改前已提交的版本。
 
 
 
@@ -43,7 +43,7 @@ SQL-92 标准定义了 4 种隔离级别来解决脏读、幻读、不可重复�
 
 
 
-注意！！！以上是SQL-92标准中对事务隔离级别以及需要解决的读现象（脏读、幻读、不可重复读）的定义，但是不同的数据库在实际实现的过程中，是有一些细微差异的。
+以上是 SQL-92 对隔离级别和读现象的定义。MySQL 8.4 的 InnoDB 默认使用 **可重复读（Repeatable Read）**。同一事务中的普通 `SELECT` 读取首次一致性读建立的快照，因此重复执行同一查询时，不会看见其他事务之后提交的新行。锁定读（例如 `SELECT ... FOR UPDATE`）则读取较新的数据并加锁。唯一索引的唯一等值条件通常只锁匹配的记录，范围条件则可使用间隙锁或临键锁来防止其他事务在扫描范围内插入记录。分析可见性时，先区分普通查询和锁定读。参见 [MySQL 8.4 InnoDB 事务隔离级别](https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html)。
 
 
 
@@ -53,47 +53,19 @@ SQL-92 标准定义了 4 种隔离级别来解决脏读、幻读、不可重复�
 ## 事务隔离级别相关命令
 
 
-1.查看当前会话隔离级别
+在 MySQL 8.0 及后续版本中，可以使用下列命令：
 
+```sql
+SELECT @@SESSION.transaction_isolation;
+SELECT @@GLOBAL.transaction_isolation;
 
+SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+SET GLOBAL TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 
-`select @@tx_isolation;`
+START TRANSACTION;
+```
 
-
-
-在MySQL 8.0中：`SELECT @@transaction_isolation;`
-
-
-
-2.查看系统当前隔离级别
-
-
-
-`select @@global.tx_isolation;`
-
-
-
-3.设置当前会话隔离级别
-
-
-
-`set session transaction isolatin level repeatable read;`
-
-
-
-4.设置系统当前隔离级别
-
-
-
-`set global transaction isolation level repeatable read;`
-
-
-
-5.命令行，开始事务时
-
-
-
-`set autocommit=off 或者 start transaction`
+`SET SESSION` 设置当前会话后续事务的隔离级别，`SET GLOBAL` 设置新会话的默认隔离级别。`START TRANSACTION` 显式开始一次事务，`SET autocommit = 0` 则改变当前会话的自动提交模式。参见 [MySQL 8.4 SET TRANSACTION](https://dev.mysql.com/doc/refman/8.4/en/set-transaction.html)。
 
 
 

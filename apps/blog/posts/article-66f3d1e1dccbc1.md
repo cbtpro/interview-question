@@ -13,7 +13,7 @@ tags:
 
 
 
-[String、StringBuilder和StringBuffer的区别？](article-60b565894d2d9c.md#rBBk1)
+[String、StringBuilder和StringBuffer的区别？](article-60b565894d2d9c.md)
 
 
 

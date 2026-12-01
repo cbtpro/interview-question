@@ -138,4 +138,4 @@ tags:
 ## 使用场景
 
 
-[为什么在JDK8中HashMap要转成红黑树](article-fb31ded6ac01cf.md#Bt537)
+[为什么在JDK8中HashMap要转成红黑树](article-fb31ded6ac01cf.md)

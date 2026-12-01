@@ -120,7 +120,7 @@ tags:
 + Using temporary：表示 MySQL 创建了临时表来存储查询结果。这通常是在排序或分组时发生的；
     - ` explain select count(*),b  from t2 group by b; `
 + Using filesort：表示 MySQL 将使用文件排序而不是索引排序，这通常发生在无法使用索引来进行排序时；
-    - ` explain select count(*),b  from t2 group by b; ` 参考：[](article-7417db4c44bdfe.md) 、 [](article-40bb5a8fb71ab7.md) 
+    - ` explain select count(*),b  from t2 group by b; ` 参考：[order by 是怎么实现的？](article-7417db4c44bdfe.md) 、 [Using filesort 能优化吗，怎么优化？](article-40bb5a8fb71ab7.md)
 + Using index for group-by：表示 MySQL 在分组操作中使用了索引。这通常是在分组操作涉及到索引中的所有列时发生的；
 + Using filesort for group-by：表示 MySQL 在分组操作中使用了文件排序。这通常发生在无法使用索引进行分组操作时；
 + Range checked for each record：表示 MySQL 在使用索引范围查找时，需要检查每一条记录；

@@ -43,4 +43,4 @@ tags:
 
 
 
-[能不能谈谈你对线程安全的理解？](article-e78f0b92c522cc.md#m2c2x)
+[能不能谈谈你对线程安全的理解？](article-e78f0b92c522cc.md)

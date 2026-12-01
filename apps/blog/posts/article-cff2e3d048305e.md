@@ -28,7 +28,7 @@ tags:
 
 详见：
 
-[Oracle 支持哪些索引类型？](article-70e68546349252.md#vuefS)
+[Oracle 支持哪些索引类型？](article-70e68546349252.md)
 
 
 
@@ -36,4 +36,4 @@ tags:
 
 
 
-[Oracle 支持哪些索引类型？](article-70e68546349252.md#Gz4Ip)
+[Oracle 支持哪些索引类型？](article-70e68546349252.md)

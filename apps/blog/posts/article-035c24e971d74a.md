@@ -19,7 +19,7 @@ tags:
 ### 逃逸分析
 
 
-[简单介绍一下JIT优化技术？](article-5fd85e01e356e4.md#S0gWS)
+[简单介绍一下JIT优化技术？](article-5fd85e01e356e4.md)
 
 
 

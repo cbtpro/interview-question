@@ -28,7 +28,7 @@ public static void main(String... args) {
 
 
 
-[说几个常见的语法糖？](article-ddff0c54dfe492.md#af6ab5d6)
+[说几个常见的语法糖？](article-ddff0c54dfe492.md)
 
 
 
