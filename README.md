@@ -30,6 +30,8 @@ pnpm preview
 
 博客的静态产物位于 `apps/blog/.vitepress/dist`。也可用 `pnpm --filter @interview-question/blog build` 单独构建博客。
 
+构建会在 `pagefind/` 生成站内搜索索引，部署时随静态产物一并发布。浏览器在输入关键词后按需读取索引分片。开发模式会在首次搜索时生成内存索引，修改文章后会更新。
+
 ## 写文章
 
 在 `apps/blog/posts/` 新建 Markdown 文件，填写以下元数据：

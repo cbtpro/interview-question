@@ -48,10 +48,7 @@ function writeSegment(batch, from, to, tint) {
   batch.vertices += 2
 }
 
-export function createKnowledgeScene(canvas, { onProject, onActivate, onHover, onUnavailable }) {
-  const context = canvas.getContext('webgl2', { alpha: true, antialias: true })
-  if (!context) throw new Error('WebGL 2 is unavailable')
-
+export function createKnowledgeScene(canvas, context, { onProject, onActivate, onHover, onUnavailable }) {
   const view = canvas.ownerDocument.defaultView
   const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true })
   renderer.setClearColor(0x000000, 0)

@@ -16,7 +16,7 @@
   padding: 52px clamp(20px, 4.8vw, 72px) 0;
 }
 
-:global(.dark) .knowledge {
+.dark .knowledge {
   --graph-accent: #77e0cd;
   --graph-accent-soft: #1b3837;
   --graph-panel: var(--vp-c-bg-soft);

@@ -185,6 +185,8 @@ function projectedStyle(node) {
 
 let observer
 let themeObserver
+let visibilityObserver
+let cancelThreeStart
 let frame
 let mounted = false
 
@@ -237,6 +239,45 @@ function stopThree() {
   scheduleFlat()
 }
 
+async function startThree() {
+  cancelThreeStart = undefined
+  if (!mounted) return
+  visibilityObserver?.disconnect()
+
+  try {
+    const canvas = webglCanvas.value
+    const context = canvas.getContext('webgl2', { alpha: true, antialias: true })
+    if (!context) return
+
+    const { createKnowledgeScene } = await import('./knowledge-scene.mjs')
+    if (!mounted || context.isContextLost()) return
+    renderer = createKnowledgeScene(canvas, context, {
+      onProject: (points) => {
+        projections.value = points
+        hasThree.value = true
+      },
+      onActivate: (key, event) => activate(sceneNodes.value.get(key), event),
+      onHover: (key) => { hovered.value = sceneNodes.value.get(key) ?? null },
+      onUnavailable: stopThree,
+    })
+    renderer.update(scene.value)
+    renderer.setHovered(hovered.value?.key ?? null)
+  } catch {
+    if (mounted) stopThree()
+  }
+}
+
+function queueThree() {
+  if (cancelThreeStart) return
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(startThree, { timeout: 1000 })
+    cancelThreeStart = () => window.cancelIdleCallback(id)
+  } else {
+    const id = window.setTimeout(startThree, 0)
+    cancelThreeStart = () => window.clearTimeout(id)
+  }
+}
+
 watch([query, pageSize], () => { page.value = 0; hovered.value = null })
 watch(scene, (view) => {
   if (renderer) renderer.update(view)
@@ -244,7 +285,7 @@ watch(scene, (view) => {
 }, { flush: 'post' })
 watch(() => hovered.value?.key, (key) => renderer?.setHovered(key ?? null))
 
-onMounted(async () => {
+onMounted(() => {
   mounted = true
   const updateBoard = () => {
     boardWidth.value = plot.value.clientWidth
@@ -258,21 +299,19 @@ onMounted(async () => {
   themeObserver = new MutationObserver(updateTheme)
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   scheduleFlat()
-  try {
-    const { createKnowledgeScene } = await import('./knowledge-scene.mjs')
-    if (!mounted) return
-    renderer = createKnowledgeScene(webglCanvas.value, {
-      onProject: (points) => { projections.value = points },
-      onActivate: (key, event) => activate(sceneNodes.value.get(key), event),
-      onHover: (key) => { hovered.value = sceneNodes.value.get(key) ?? null },
-      onUnavailable: stopThree,
-    })
-    renderer.update(scene.value)
-    renderer.setHovered(hovered.value?.key ?? null)
-    hasThree.value = true
-  } catch {
-    stopThree()
+
+  if (typeof IntersectionObserver !== 'function') {
+    queueThree()
+    return
   }
+  visibilityObserver = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) queueThree()
+    else {
+      cancelThreeStart?.()
+      cancelThreeStart = undefined
+    }
+  })
+  visibilityObserver.observe(plot.value)
 })
 
 onBeforeUnmount(() => {
@@ -280,6 +319,8 @@ onBeforeUnmount(() => {
   stopThree()
   observer?.disconnect()
   themeObserver?.disconnect()
+  visibilityObserver?.disconnect()
+  cancelThreeStart?.()
   if (frame !== undefined) cancelAnimationFrame(frame)
 })
 </script>
