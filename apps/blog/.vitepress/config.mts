@@ -2,6 +2,7 @@ import { defineConfig } from 'vitepress'
 import { installArticleImageDimensions } from './article-image-dimensions.mts'
 import { codeGrammars } from './code-grammars.mts'
 import { installCodeHighlighting } from './code-highlighting.mts'
+import { legacyPostRedirectsDevelopment, writeLegacyPostRedirects } from './legacy-post-redirects.mts'
 import { buildSiteSearch, siteSearchDevelopment } from './site-search.mts'
 
 export default defineConfig({
@@ -9,7 +10,10 @@ export default defineConfig({
   title: '面试笔记',
   description: '整理技术面试中常见的问题和解题思路。',
   head: [['link', { rel: 'icon', href: '/favicon.ico' }]],
-  buildEnd: buildSiteSearch,
+  async buildEnd(config) {
+    await buildSiteSearch(config)
+    await writeLegacyPostRedirects(config)
+  },
   transformHtml(html) {
     // VitePress adds hints for dynamic imports. These features schedule their own imports.
     return html.replace(/<link rel="(?:modulepreload|prefetch)" href="[^"]*\/chunks\/(?:knowledge-scene|three-core|three-webgl|SearchDialog)\.[\w-]+\.js">/g, '')
@@ -23,7 +27,7 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: [siteSearchDevelopment(), {
+    plugins: [siteSearchDevelopment(), legacyPostRedirectsDevelopment(), {
       name: 'blog:three-chunks',
       apply: 'build',
       outputOptions(output) {

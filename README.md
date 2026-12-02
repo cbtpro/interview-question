@@ -34,7 +34,9 @@ pnpm preview
 
 ## 写文章
 
-在 `apps/blog/posts/` 新建 Markdown 文件，填写以下元数据：
+在 `apps/blog/posts/` 下直接新建 Markdown 文件。文件名使用能说明文章主题的英文小写单词，以短横线分隔，例如 `binary-search.md`、`mysql-binlog-formats.md`。同一主题有多篇文章时，在文件名中写明各自讨论的场景或侧重点。`index.md` 用于文章列表页。
+
+在文件开头填写以下元数据：
 
 ```yaml
 ---

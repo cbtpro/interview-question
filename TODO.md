@@ -12,16 +12,16 @@
 
 ## 栈、队列与缓存
 
-- [x] [用两个栈实现队列](apps/blog/posts/article-5dd20ea9a43bd9.md)
-- [x] [用队列实现栈](apps/blog/posts/article-2cd3dd5541c349.md)
+- [x] [用两个栈实现队列](apps/blog/posts/queue-using-two-stacks.md)
+- [x] [用队列实现栈](apps/blog/posts/stack-using-queues.md)
 - [x] [设计最小栈](apps/blog/posts/min-stack.md)
 - [x] [设计循环双端队列](apps/blog/posts/circular-deque.md)
-- [x] [实现 LRU 缓存](apps/blog/posts/article-0f2114a54b17ef.md)
+- [x] [实现 LRU 缓存](apps/blog/posts/lru-cache.md)
 
 ## 二叉树与搜索
 
 - [x] [根据前序和中序遍历重建二叉树](apps/blog/posts/rebuild-binary-tree.md)
-- [x] [找出二叉搜索树的第 k 小元素](apps/blog/posts/article-fe892fb90c3fb7.md)
+- [x] [找出二叉搜索树的第 k 小元素](apps/blog/posts/kth-smallest-element-in-a-bst.md)
 - [x] [最接近目标值的子序列和](apps/blog/posts/closest-subsequence-sum.md)
 - [x] [互异整数的全排列](apps/blog/posts/permutations.md)
 

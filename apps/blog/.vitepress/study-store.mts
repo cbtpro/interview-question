@@ -1,4 +1,5 @@
 import { onMounted, readonly, ref, shallowRef } from 'vue'
+import legacyPostSlugs from './legacy-post-slugs.json'
 
 export type Reading = {
   url: string
@@ -47,6 +48,7 @@ type PlanInput = {
   tasks: (Omit<TaskInput, 'day'> & { day: string | number })[]
 }
 
+const redirectedSlugs = new Map(Object.entries(legacyPostSlugs))
 const version = 1
 const storageKey = 'interview-blog:study:v' + version
 const emptyState = (): StudyState => ({ readings: {}, recent: '', plans: [], tasks: [] })
@@ -73,7 +75,9 @@ export function studyUrl(value: unknown): string {
     // Keep literal percent characters in valid article filenames.
   }
   if (decoded.split('/').some(segment => segment === '..' || segment === '.')) return ''
-  return decoded
+  const slug = decoded.slice('/posts/'.length).replace(/\.html$/, '')
+  const target = redirectedSlugs.get(slug)
+  return target ? '/posts/' + target + '.html' : decoded
 }
 
 export function localStudyDay(date = new Date()): string {
