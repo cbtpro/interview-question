@@ -10,4 +10,4 @@ tags:
 
 
 
-[附件: 那些年踩坑.pptx](/downloads/%E5%85%B6%E4%BB%96%E4%B8%93%E5%B1%9E%E5%86%85%E5%AE%B9/241c43515daa3a.pptx){download}
+[附件: 那些年踩坑.pptx](../downloads/%E5%85%B6%E4%BB%96%E4%B8%93%E5%B1%9E%E5%86%85%E5%AE%B9/241c43515daa3a.pptx){download}

@@ -32,6 +32,12 @@ pnpm preview
 
 构建会在 `pagefind/` 生成站内搜索索引，部署时随静态产物一并发布。浏览器在输入关键词后按需读取索引分片。开发模式会在首次搜索时生成内存索引，修改文章后会更新。
 
+## 部署到 GitHub Pages
+
+首次部署时，在仓库的 **Settings → Pages → Build and deployment → Source** 中选择 **GitHub Actions**。将工作流推送到 `main` 后，每次推送都会自动构建并发布博客。也可以在 **Actions → Deploy blog to GitHub Pages → Run workflow** 中选择 `main` 手动发布。
+
+默认站点地址为 [cbtpro.github.io/interview-question/](https://cbtpro.github.io/interview-question/)。工作流使用 Pages 提供的路径构建，实际发布地址可在部署任务的 `github-pages` 环境中查看。
+
 ## 写文章
 
 在 `apps/blog/posts/` 下直接新建 Markdown 文件。文件名使用能说明文章主题的英文小写单词，以短横线分隔，例如 `binary-search.md`、`mysql-binlog-formats.md`。同一主题有多篇文章时，在文件名中写明各自讨论的场景或侧重点。`index.md` 用于文章列表页。

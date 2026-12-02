@@ -5,11 +5,14 @@ import { installCodeHighlighting } from './code-highlighting.mts'
 import { legacyPostRedirectsDevelopment, writeLegacyPostRedirects } from './legacy-post-redirects.mts'
 import { buildSiteSearch, siteSearchDevelopment } from './site-search.mts'
 
+const base = (process.env.PAGES_BASE_PATH || '').replace(/\/+$/, '') + '/'
+
 export default defineConfig({
+  base,
   lang: 'zh-CN',
   title: '面试笔记',
   description: '整理技术面试中常见的问题和解题思路。',
-  head: [['link', { rel: 'icon', href: '/favicon.ico' }]],
+  head: [['link', { rel: 'icon', href: base + 'favicon.ico' }]],
   async buildEnd(config) {
     await buildSiteSearch(config)
     await writeLegacyPostRedirects(config)
