@@ -18,8 +18,8 @@ export default defineConfig({
     await writeLegacyPostRedirects(config)
   },
   transformHtml(html) {
-    // VitePress adds hints for dynamic imports. These features schedule their own imports.
-    return html.replace(/<link rel="(?:modulepreload|prefetch)" href="[^"]*\/chunks\/(?:knowledge-scene|three-core|three-webgl|SearchDialog)\.[\w-]+\.js">/g, '')
+    // The search dialog is imported when the reader opens search.
+    return html.replace(/<link rel="(?:modulepreload|prefetch)" href="[^"]*\/chunks\/SearchDialog\.[\w-]+\.js">/g, '')
   },
   markdown: {
     languages: codeGrammars,
@@ -30,24 +30,7 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: [siteSearchDevelopment(), legacyPostRedirectsDevelopment(), {
-      name: 'blog:three-chunks',
-      apply: 'build',
-      outputOptions(output) {
-        // VitePress supplies the client framework and theme chunks before Rollup runs.
-        const defaultChunks = output.manualChunks
-        if (typeof defaultChunks !== 'function') return
-        return {
-          ...output,
-          manualChunks(id, context) {
-            const path = id.replaceAll('\\', '/')
-            if (path.endsWith('/three/build/three.core.js')) return 'three-core'
-            if (path.endsWith('/three/build/three.module.js')) return 'three-webgl'
-            return defaultChunks(id, context)
-          },
-        }
-      },
-    }],
+    plugins: [siteSearchDevelopment(), legacyPostRedirectsDevelopment()],
     server: {
       watch: { ignored: ['**/.vitepress/dist', '**/.vitepress/dist/**'] },
     },

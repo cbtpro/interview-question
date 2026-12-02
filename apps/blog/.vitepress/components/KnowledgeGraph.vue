@@ -1,4 +1,7 @@
 <script setup>
+import { select } from 'd3-selection'
+import { curveBasis, line } from 'd3-shape'
+import { zoom, zoomIdentity } from 'd3-zoom'
 import { useRouter, withBase } from 'vitepress'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { data as graph } from '../knowledge.data.mts'
@@ -18,11 +21,9 @@ const plot = ref(null)
 const legendList = ref(null)
 const legendHeight = ref(34)
 const guide = ref(null)
-const flatCanvas = ref(null)
-const webglCanvas = ref(null)
-const hasThree = ref(false)
-const dark = ref(false)
-const projections = shallowRef({})
+const viewport = ref(null)
+const view = shallowRef(zoomIdentity)
+const panning = ref(false)
 
 const incoming = graph.articles.map(() => [])
 graph.articles.forEach(({ links }, from) => {
@@ -110,13 +111,12 @@ const matchingTopics = computed(() => {
   ))
 })
 
-let renderer
 function resetDirectory() {
   if (guide.value) guide.value.open = false
   query.value = ''
   page.value = 0
   hovered.value = null
-  renderer?.reset()
+  resetView()
 }
 
 function showOverview() {
@@ -163,192 +163,117 @@ function closeGuide(event) {
 function changePage(step) {
   page.value += step
   hovered.value = null
+  resetView()
 }
 
-const scene = computed(() => {
+const graphLayout = computed(() => {
   const root = overview.value
     ? { kind: 'root', key: 'root', label: '全部标签', size: 23 }
     : { ...(currentArticle.value ? articleItem(article.value) : topicItem(topic.value)), size: 24 }
   const items = overview.value
     ? topTopics.map((id) => ({ ...topicItem(id), muted: matchingTopics.value !== null && !matchingTopics.value.has(id) }))
     : visible.value
-  const layout = layoutKnowledgeBoard(root, items, columns.value, currentArticle.value ? 'reference' : 'branch', legendHeight.value)
-  layout.dark = dark.value
-  const hot = hovered.value
-  if (!hot) return layout
-
-  if (overview.value && hot.kind === 'topic') {
-    const links = overviewLinks.filter(({ from, to }) => from === hot.id || to === hot.id).slice(0, 8)
-    layout.edges.push(...links.map(({ from, to, count }) => ({
-      from: 't' + from, to: 't' + to, count, kind: 'reference', highlighted: true,
-    })))
-  } else if (!overview.value && !currentArticle.value && hot.kind === 'article') {
-    const related = new Set([...graph.articles[hot.id].links, ...incoming[hot.id]])
-    const links = items.filter(({ id }) => related.has(id)).slice(0, 8)
-    layout.edges.push(...links.map(({ key }) => ({
-      from: hot.key, to: key, kind: 'reference', highlighted: true,
-    })))
-  }
-  return layout
+  return layoutKnowledgeBoard(root, items, columns.value, currentArticle.value ? 'reference' : 'branch', legendHeight.value)
 })
 
-const sceneNodes = computed(() => new Map(scene.value.nodes.map((node) => [node.key, node])))
+const graphNodes = computed(() => new Map(graphLayout.value.nodes.map((node) => [node.key, node])))
+const referenceEdges = computed(() => {
+  const hot = hovered.value
+  if (overview.value && hot?.kind === 'topic') {
+    return overviewLinks.filter(({ from, to }) => from === hot.id || to === hot.id).slice(0, 8)
+      .map(({ from, to }) => ({ from: 't' + from, to: 't' + to }))
+  }
+  if (!overview.value && !currentArticle.value && hot?.kind === 'article') {
+    const related = new Set([...graph.articles[hot.id].links, ...incoming[hot.id]])
+    return visible.value.filter(({ id }) => related.has(id)).slice(0, 8).map(({ key }) => ({ from: hot.key, to: key }))
+  }
+  return []
+})
+
+const edgePaths = computed(() => {
+  const { height, edges } = graphLayout.value
+  const branch = line().x(({ x }) => x * boardWidth.value / 100).y(({ y }) => y * height / 100)
+  const curve = line().x(branch.x()).y(branch.y()).curve(curveBasis)
+  const paths = edges.flatMap(({ from, to, path, kind }, index) => {
+    if (graphNodes.value.get(from)?.muted || graphNodes.value.get(to)?.muted) return []
+    return [{ key: 'branch-' + index, kind, d: branch(path) }]
+  })
+  for (const { from, to } of referenceEdges.value) {
+    const start = graphNodes.value.get(from)
+    const end = graphNodes.value.get(to)
+    if (!start || !end || start.muted || end.muted) continue
+    const apex = { x: (start.x + end.x) / 2, y: Math.min(start.y, end.y) - 4000 / height }
+    paths.push({ key: from + ':' + to, kind: 'reference', highlighted: true, d: curve([start, apex, end]) })
+  }
+  return paths
+})
+
 const boardStyle = computed(() => ({
-  height: scene.value.height + 'px',
-  '--label-width': scene.value.labelWidth + 'cqi',
+  height: graphLayout.value.height + 'px',
+  '--label-width': graphLayout.value.labelWidth + 'cqi',
   '--legend-height': legendHeight.value + 'px',
 }))
-function labelPlacement(node) {
-  const point = projections.value[node.key] ?? node
-  return { 'label-left': !node.center && point.x + scene.value.labelWidth + 3 > 100 }
+
+function focusNode(node, event) {
+  hovered.value = node
+  if (view.value.k === 1 || !event.currentTarget.matches(':focus-visible')) return
+  const bounds = viewport.value.getBoundingClientRect()
+  const label = event.currentTarget.querySelector('.node-label').getBoundingClientRect()
+  const margin = 12
+  const dx = Math.max(0, bounds.left + margin - label.left) + Math.min(0, bounds.right - margin - label.right)
+  const dy = Math.max(0, bounds.top + margin - label.top) + Math.min(0, bounds.bottom - margin - label.bottom)
+  if (dx || dy) zoomTarget.call(zoomBehavior.translateBy, dx / view.value.k, dy / view.value.k)
 }
 
-function projectedStyle(node) {
-  const point = projections.value[node.key] ?? node
-  return { '--x': point.x + '%', '--y': point.y + '%', '--dot-size': (point.size ?? node.size) + 'px' }
-}
-
+const maxZoom = 3
+let zoomTarget
 let observer
-let themeObserver
-let visibilityObserver
-let cancelThreeStart
-let frame
-let mounted = false
-
-function drawFlat() {
-  const surface = flatCanvas.value
-  if (!surface || !plot.value || renderer) return
-  const { width, height } = plot.value.getBoundingClientRect()
-  const scale = Math.min(window.devicePixelRatio || 1, 2)
-  surface.width = Math.round(width * scale)
-  surface.height = Math.round(height * scale)
-  const ctx = surface.getContext('2d')
-  if (!ctx) return
-  ctx.scale(scale, scale)
-  for (const edge of scene.value.edges) {
-    const from = sceneNodes.value.get(edge.from)
-    const to = sceneNodes.value.get(edge.to)
-    if (from?.muted || to?.muted) continue
-    const points = edge.path ?? (from && to ? [from, to] : [])
-    if (points.length < 2) continue
-    const reference = edge.kind === 'reference'
-    ctx.strokeStyle = reference ? (dark.value ? '#c5adde' : '#8065a0') : (dark.value ? '#72859c' : '#8795a5')
-    ctx.lineWidth = edge.highlighted ? 1.6 : 1.15
-    ctx.setLineDash(reference ? [6, 4] : [])
-    ctx.beginPath()
-    for (const [index, point] of points.entries()) {
-      const x = width * point.x / 100
-      const y = height * point.y / 100
-      if (index === 0) ctx.moveTo(x, y)
-      else if (!edge.path && reference) {
-        ctx.quadraticCurveTo(width * (points[0].x + point.x) / 200, height * Math.min(points[0].y, point.y) / 100 - 32, x, y)
-      } else ctx.lineTo(x, y)
-    }
-    ctx.stroke()
-  }
-}
-
-function scheduleFlat() {
-  if (!mounted || renderer || frame !== undefined) return
-  frame = requestAnimationFrame(() => {
-    frame = undefined
-    drawFlat()
+const zoomBehavior = zoom()
+  .extent(() => [[0, 0], [boardWidth.value, graphLayout.value.height]])
+  .scaleExtent([1, maxZoom])
+  .clickDistance(5)
+  .filter((event) => {
+    if (event.type === 'wheel') return event.ctrlKey || event.metaKey
+    return view.value.k > 1 && !event.button && !event.ctrlKey && !event.target.closest('button, a')
   })
+  .on('start', ({ sourceEvent }) => { panning.value = sourceEvent?.type === 'mousedown' })
+  .on('zoom', ({ transform }) => { view.value = transform })
+  .on('end', () => { panning.value = false })
+
+function changeZoom(direction) {
+  zoomTarget?.call(zoomBehavior.scaleBy, 1.25 ** direction)
 }
 
-function stopThree() {
-  renderer?.dispose()
-  renderer = undefined
-  hasThree.value = false
-  projections.value = {}
-  scheduleFlat()
+function resetView() {
+  zoomTarget?.call(zoomBehavior.transform, zoomIdentity)
 }
 
-async function startThree() {
-  cancelThreeStart = undefined
-  if (!mounted) return
-  visibilityObserver?.disconnect()
-
-  try {
-    const canvas = webglCanvas.value
-    const context = canvas.getContext('webgl2', { alpha: true, antialias: true })
-    if (!context) return
-
-    const { createKnowledgeScene } = await import('./knowledge-scene.mjs')
-    if (!mounted || context.isContextLost()) return
-    renderer = createKnowledgeScene(canvas, context, {
-      onProject: (points) => {
-        projections.value = points
-        hasThree.value = true
-      },
-      onActivate: (key, event) => activate(sceneNodes.value.get(key), event),
-      onHover: (key) => { hovered.value = sceneNodes.value.get(key) ?? null },
-      onUnavailable: stopThree,
-    })
-    renderer.update(scene.value)
-    renderer.setHovered(hovered.value?.key ?? null)
-  } catch {
-    if (mounted) stopThree()
-  }
-}
-
-function queueThree() {
-  if (cancelThreeStart) return
-  if (typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(startThree, { timeout: 1000 })
-    cancelThreeStart = () => window.cancelIdleCallback(id)
-  } else {
-    const id = window.setTimeout(startThree, 0)
-    cancelThreeStart = () => window.clearTimeout(id)
-  }
-}
-
-watch([query, pageSize], () => { page.value = 0; hovered.value = null })
-watch(scene, (view) => {
-  if (renderer) renderer.update(view)
-  else scheduleFlat()
-}, { flush: 'post' })
-watch(() => hovered.value?.key, (key) => renderer?.setHovered(key ?? null))
+watch([query, pageSize], () => {
+  page.value = 0
+  hovered.value = null
+  resetView()
+})
+watch([boardWidth, () => graphLayout.value.height], ([width, height]) => {
+  zoomBehavior.translateExtent([[0, 0], [width, height]])
+  resetView()
+})
 
 onMounted(() => {
-  mounted = true
   const updateBoard = () => {
-    boardWidth.value = plot.value.clientWidth
+    boardWidth.value = Math.max(1, plot.value.clientWidth)
     legendHeight.value = legendList.value.offsetHeight
-    scheduleFlat()
   }
   observer = new ResizeObserver(updateBoard)
   observer.observe(plot.value)
   observer.observe(legendList.value)
   updateBoard()
-  const updateTheme = () => { dark.value = document.documentElement.classList.contains('dark') }
-  updateTheme()
-  themeObserver = new MutationObserver(updateTheme)
-  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-  scheduleFlat()
-
-  if (typeof IntersectionObserver !== 'function') {
-    queueThree()
-    return
-  }
-  visibilityObserver = new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) queueThree()
-    else {
-      cancelThreeStart?.()
-      cancelThreeStart = undefined
-    }
-  })
-  visibilityObserver.observe(plot.value)
+  zoomBehavior.translateExtent([[0, 0], [boardWidth.value, graphLayout.value.height]])
+  zoomTarget = select(viewport.value).call(zoomBehavior).on('dblclick.zoom', null)
 })
 
 onBeforeUnmount(() => {
-  mounted = false
-  stopThree()
+  zoomTarget?.on('.zoom', null)
   observer?.disconnect()
-  themeObserver?.disconnect()
-  visibilityObserver?.disconnect()
-  cancelThreeStart?.()
-  if (frame !== undefined) cancelAnimationFrame(frame)
 })
 </script>
 
@@ -368,48 +293,51 @@ onBeforeUnmount(() => {
 
     <div class="workspace">
       <section class="map" :aria-label="mapLabel">
-        <div ref="plot" class="plot" :class="{ three: hasThree }" :style="boardStyle"
+        <div ref="plot" class="plot" :style="boardStyle"
           @pointerdown.capture="closeGuide" @keydown.esc="closeGuide">
           <nav v-if="!overview" class="map-navigation" aria-label="图谱导航">
             <button v-if="currentArticle" type="button" @click="showTopic(topic)">返回标签</button>
             <button type="button" @click="showOverview">返回总览</button>
           </nav>
-          <div v-if="hasThree" class="camera-actions" role="group" aria-label="图谱视角">
-            <button type="button" aria-label="缩小图谱" title="缩小图谱" @click="renderer?.zoom(-1)">−</button>
-            <button type="button" aria-label="放大图谱" title="放大图谱" @click="renderer?.zoom(1)">+</button>
-            <button type="button" aria-label="重置视角" title="重置视角" @click="renderer?.reset()">
+          <div class="zoom-actions" role="group" aria-label="图谱视图">
+            <button type="button" aria-label="缩小图谱" title="缩小图谱" :disabled="view.k <= 1" @click="changeZoom(-1)">−</button>
+            <button type="button" aria-label="放大图谱" title="放大图谱" :disabled="view.k >= maxZoom" @click="changeZoom(1)">+</button>
+            <button type="button" aria-label="重置视图" title="重置视图" :disabled="view.k === 1" @click="resetView()">
               <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3.5 10a8.5 8.5 0 1 1 .8 6M3.5 4.5V10H9"/>
               </svg>
             </button>
           </div>
-          <canvas v-show="!hasThree" ref="flatCanvas" aria-hidden="true" />
-          <canvas ref="webglCanvas" class="webgl-canvas" aria-hidden="true" />
-          <component
-            :is="node.kind === 'article' ? 'a' : node.center ? 'span' : 'button'"
-            v-for="node in scene.nodes"
-            :key="node.key"
-            :type="node.kind === 'topic' && !node.center ? 'button' : undefined"
-            :href="node.kind === 'article' ? articleHref(node.id) : undefined"
-            class="node"
-            :class="[node.kind, labelPlacement(node), {
-              center: node.center, muted: node.muted, hovered: hovered?.key === node.key,
-              offscreen: projections[node.key]?.visible === false,
-            }]"
-            :style="projectedStyle(node)"
-            :aria-label="node.center && node.kind === 'topic' ? undefined : node.label"
-            :tabindex="projections[node.key]?.visible === false ? -1 : undefined"
-            :title="node.label"
-            @pointerenter="hovered = node"
-            @pointerleave="hovered = null"
-            @focus="hovered = node"
-            @blur="hovered = null"
-            @click="node.kind === 'topic' && !node.center && showTopic(node.id)"
-          >
-            <span class="dot" aria-hidden="true" />
-            <span class="node-label">{{ node.label }}</span>
-          </component>
-          <div v-if="hovered && sceneNodes.has(hovered.key)" class="plot-tooltip" aria-hidden="true">{{ hovered.label }}</div>
+          <div ref="viewport" class="graph-viewport" :class="{ zoomed: view.k > 1, panning }">
+            <div class="graph-world" :style="{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }">
+              <svg class="graph-edges" :viewBox="`0 0 ${boardWidth} ${graphLayout.height}`" preserveAspectRatio="none" aria-hidden="true">
+                <path v-for="edge in edgePaths" :key="edge.key" :d="edge.d" :class="[edge.kind, { highlighted: edge.highlighted }]" />
+              </svg>
+              <component
+                :is="node.kind === 'article' ? 'a' : node.center ? 'span' : 'button'"
+                v-for="node in graphLayout.nodes"
+                :key="node.key"
+                :type="node.kind === 'topic' && !node.center ? 'button' : undefined"
+                :href="node.kind === 'article' ? articleHref(node.id) : undefined"
+                class="node"
+                :class="[node.kind, { 'label-left': !node.center && node.x + graphLayout.labelWidth + 3 > 100 }, {
+                  center: node.center, muted: node.muted, hovered: hovered?.key === node.key,
+                }]"
+                :style="{ '--x': node.x + '%', '--y': node.y + '%', '--dot-size': node.size + 'px' }"
+                :aria-label="node.center && node.kind === 'topic' ? undefined : node.label"
+                :title="node.label"
+                @pointerenter="hovered = node"
+                @pointerleave="hovered = null"
+                @focus="focusNode(node, $event)"
+                @blur="hovered = null"
+                @click="node.kind === 'topic' && !node.center && showTopic(node.id)"
+              >
+                <span class="dot" aria-hidden="true" />
+                <span class="node-label">{{ node.label }}</span>
+              </component>
+            </div>
+          </div>
+          <div v-if="hovered && graphNodes.has(hovered.key)" class="plot-tooltip" aria-hidden="true">{{ hovered.label }}</div>
           <ul ref="legendList" class="map-legend" aria-label="图例">
             <li v-for="[key, label] in legend" :key="key"><i :class="'key-' + key" aria-hidden="true" />{{ label }}</li>
           </ul>
@@ -420,7 +348,7 @@ onBeforeUnmount(() => {
               <p v-if="overview">将指针移到标签上，或用 Tab 聚焦标签，可查看引用最多的 8 组跨标签关系。</p>
               <p v-else-if="currentArticle">虚线连接当前文章和有引用关系的文章。引用方向列在知识导航中。</p>
               <p v-else>点击文章打开原文。聚焦文章可查看当前页的引用连线，在知识导航中点“引用”可查看完整关系。</p>
-              <p v-if="hasThree">拖动空白处可旋转图谱，用加减按钮缩放。</p>
+              <p>用加减按钮缩放。放大后可拖动空白处平移，也可按住 Ctrl 或 ⌘ 配合滚轮缩放。</p>
             </div>
           </details>
         </div>
