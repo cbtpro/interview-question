@@ -29,7 +29,7 @@ tags:
 
 ****
 
-主要是因为，OutOfMemoryError，StackOverflowError等这些我们看到的ERROR，已经是JVM在注册了SIGSEGV信号处理函数之后，经过自己的处理之后抛给我们的错误了。（这部分源码在文末）
+主要是因为，OutOfMemoryError，StackOverflowError等这些我们看到的ERROR，已经是JVM在注册了SIGSEGV信号处理函数之后，经过自己的处理之后抛给我们的错误了。
 
 ****
 

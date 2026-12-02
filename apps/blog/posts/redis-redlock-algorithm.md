@@ -129,7 +129,7 @@ redissonClient3.shutdown();
 ## 分歧
 
 
-关于RedLock，两位大佬曾经展开过激烈的讨论，感兴趣可以了解一下。
+Martin Kleppmann 和 Redis 作者对 Redlock 的安全性有不同看法：
 
 
 

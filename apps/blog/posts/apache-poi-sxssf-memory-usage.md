@@ -209,7 +209,7 @@ public SheetDataWriter() throws IOException {
 
 
 
-感兴趣的也可以debug看一下这个临时文件的内容，其实他就是一个xml文件，然后写入的就是我们excel中的内容。
+临时文件是 XML 格式，保存写入工作表的内容。
 
 
 

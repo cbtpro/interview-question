@@ -171,4 +171,4 @@ DELETE FROM pending_points WHERE created_at <= NOW() - INTERVAL '10 MINUTE';
 
 
 
-当然，这个方案还需要考虑一些其他的问题，比如某个任务失败了如何补偿之类的问题，大家可以基于这个方案再做延伸即可。
+采用该方案还需要考虑任务失败时如何补偿。

@@ -6,7 +6,7 @@ tags:
 
 # 什么是微服务架构？优势？特点？
 
-[https://developer.aliyun.com/article/2764](https://developer.aliyun.com/article/2764)（这篇文章写的很好，好几年前是在我司内网看到的，后来在外网也发布了，我最初理解微服务就是通过这篇文章的）
+[微服务架构参考文章](https://developer.aliyun.com/article/2764)
 
 ****
 

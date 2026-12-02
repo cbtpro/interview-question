@@ -120,8 +120,6 @@ public V remove(Object key) {
 
 
 
-我想对你说的话都在注释里面了，亲一定要好好看哦。
-
 
 
 另外 remove 还有一个方法是key 和 value 都需要匹配上才移除

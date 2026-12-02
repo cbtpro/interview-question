@@ -155,7 +155,7 @@ public class exampleConfiguration {
 ### 其他注解
 
 
-先说一个大家可能都用过（或者见过，或者听说过）的一种 bean 注入的方式：
+另一种方式是通过 Dubbo 注解注册 Bean：
 
 
 

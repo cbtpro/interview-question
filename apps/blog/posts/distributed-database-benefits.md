@@ -94,6 +94,6 @@ TiDB通过pd节点管理时间，计算节点、数据节点都从pd节点进行
 
 
 
-+  Google的Spanner虽然闭源，但其被奉为分布式数据库的鼻祖，TiDB大量参考了该论文的实现。有兴趣的小伙伴可以读读 《Spanner: Google’s Globally-Distributed Database》 
-+  TiDB完全开源免费，社区非常活跃，在国内外大厂用的很多。有兴趣的小伙伴可读读 《TiDB: a Raft-based HTAP database》 
++  Google的Spanner虽然闭源，但其被奉为分布式数据库的鼻祖，TiDB大量参考了该论文的实现。参见 《Spanner: Google’s Globally-Distributed Database》
++  TiDB完全开源免费，社区非常活跃，在国内外大厂用的很多。参见 《TiDB: a Raft-based HTAP database》
 +  Leslie Lamport 逻辑时钟 《Time, Clocks, and the Ordering of Events in a Distributed System》

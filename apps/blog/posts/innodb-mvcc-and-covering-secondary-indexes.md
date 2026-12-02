@@ -9,10 +9,6 @@ tags:
 # 典型回答
 
 
-在回答这个问题之前，需要有一定的前提储备知识，要不然可能你连这个问题都看不懂。
-
-
-
 储备知识1：MySQL数据库中的每行记录中，除了保存了我们自己定义的一些字段以外，还有一些重要的隐式字段的：db_row_id（隐藏主键，如果我们没有给这个表创建主键，那么会以这个字段来创建聚簇索引。）、 db_trx_id（对这条记录做了最新一次修改的事务的ID）、以及 db_roll_ptr（回滚指针，指向这条记录的上一个版本，其实他指向的就是Undo Log中的上一个版本的快照的地址。 ）
 
 
@@ -51,7 +47,7 @@ tags:
 
 
 
-这个问题挺有意思的，确实，在你懂了以上几个知识点之后，可能就会陷入这个疑惑当中，那么具体是怎么回事呢？我在MySQL 官网中（[https://dev.mysql.com/doc/refman/8.4/en/optimizing-innodb-transaction-management.html](https://dev.mysql.com/doc/refman/8.4/en/optimizing-innodb-transaction-management.html) ），到了一个以下关于这个问题的描述：
+MySQL 官方文档（[https://dev.mysql.com/doc/refman/8.4/en/optimizing-innodb-transaction-management.html](https://dev.mysql.com/doc/refman/8.4/en/optimizing-innodb-transaction-management.html) ）对此有如下说明：
 
 
 

@@ -9,7 +9,7 @@ tags:
 # 典型回答
 
 
-（本文并不算一道面试题，因为面试的时候很少有人问，但是这个对于理解intern的原理是比较有帮助的，所以就写了。然后有人反馈自己代码执行和我文中的不一样，可能的原因有很多，比如JDK版本不同、操作系统不同、本地编译过的其他代码也有影响等。故而如果现象不一致，可以使用一些在线的Java代码执行工具测试，如：[https://www.bejson.com/runcode/java/](https://www.bejson.com/runcode/java/) 。）
+（测试结果可能受环境影响，比如JDK版本不同、操作系统不同、本地编译过的其他代码也有影响等。故而如果现象不一致，可以使用一些在线的Java代码执行工具测试，如：[https://www.bejson.com/runcode/java/](https://www.bejson.com/runcode/java/) 。）
 
 
 
@@ -47,7 +47,7 @@ System.out.println(s3 == s4);// ③
 
 
 
-看这篇文章之前，请先阅读以下文章，先确保自己了解了intern的原理！！！
+相关基础：String.intern 的工作原理。
 
 
 

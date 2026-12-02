@@ -12,9 +12,6 @@ tags:
 
 
 
-Talk Is Cheap，Show Me The Code！！！
-
-  
 我们可以通过实验验证上面的结论，以下实验在8C16G的物理机上实现。内存total=15g，14g可用，因为有1g是因为Linux内核分配给SLAB了。
 
 

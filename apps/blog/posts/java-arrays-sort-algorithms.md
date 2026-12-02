@@ -77,7 +77,3 @@ private static void legacyMergeSort(Object[] a) {
 
 > TimSort 是一种混合排序算法，结合了归并排序（Merge Sort）和插入排序（Insertion Sort）的特点。
 >
-
-
-
-**<u>关于各种算法的原理和实现方式，因为不是我们八股文的重点，关于算法部分大家自行学习吧，这里就不展开了，大家想了解的可以自己去看一下相关算法的实现。</u>**

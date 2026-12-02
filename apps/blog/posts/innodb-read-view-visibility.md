@@ -61,7 +61,7 @@ ReadView的定义在MySQL的不同版本中不一样，拿MySQL 5.7 （8.0也一
 
 
 
-trx_ids中包含了low_limit_id和up_limit_id的信息，其实`trx_ids = [up_limit_id,low_limit_id)`（但是需要注意，他并不一定连续，只是会包含up_limit_id，并且小于low_limit_id，比如他可能是5,7,8,11） ，并且你没看错，up_limit_id就是表示最低水位，low_limit_id就是表示最高水位，至于为啥这么叫，我也不知道。。。
+trx_ids中包含了low_limit_id和up_limit_id的信息，其实`trx_ids = [up_limit_id,low_limit_id)`（但是需要注意，他并不一定连续，只是会包含up_limit_id，并且小于low_limit_id，比如他可能是5,7,8,11） 。up_limit_id 表示最低水位，low_limit_id 表示最高水位。
 
 
 

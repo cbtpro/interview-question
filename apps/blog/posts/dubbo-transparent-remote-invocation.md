@@ -17,11 +17,11 @@ tags:
 
 
 
-但是这样图片太复杂了，如果大家想要自己看源码，可以结合它来看，但是面试的时候回答问题，就不可能搞的这么细，所以主要还是介绍思想。（这里讲实现方式，具体的调用过程见：[Dubbo的服务调用的过程是什么样的？](dubbo-service-invocation-flow.md) ）
+具体的调用过程见：[Dubbo的服务调用的过程是什么样的？](dubbo-service-invocation-flow.md)。
 
 
 
-大家看着这样图，其实是有分层的。一共分成了以下几个层：
+图中的各层承担以下职责：
 
 
 
@@ -34,10 +34,6 @@ tags:
 + **exchange 信息交换层**：封装请求响应模式，同步转异步，以 Request, Response 为中心，扩展接口为 Exchanger, ExchangeChannel, ExchangeClient, ExchangeServer
 + **transport 网络传输层**：抽象 mina 和 netty 为统一接口，以 Message 为中心，扩展接口为 Channel, Transporter, Client, Server, Codec
 + **serialize 数据序列化层**：可复用的一些工具，扩展接口为 Serialization, ObjectInput, ObjectOutput, ThreadPool
-
-
-
-<u>我把这里面比较重要的部分单独拿出来，试着简化一下整个调用过程，让大家更容易理解dubbo实现远程调用的主要原理。</u>
 
 
 

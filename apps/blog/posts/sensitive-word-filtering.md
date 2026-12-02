@@ -208,7 +208,7 @@ DFA由一组状态组成，以及在这些状态之间的转换，这些转换�
 ## 开源框架
 
 
-给大家推荐一个基于 DFA 算法实现的高性能 java 敏感词过滤工具框架——sensitive-word  
+sensitive-word 是基于 DFA 算法实现的 Java 敏感词过滤框架。
  
 
 

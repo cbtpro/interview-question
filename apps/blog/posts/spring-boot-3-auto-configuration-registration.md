@@ -48,14 +48,6 @@ tags:
 
 
 
-这句话我很早就看到了，但是一直没明白是啥意思，但是当SpringBoot 3.0提出来之后我知道了，一切都是为了云原生！（也就是上面这段英文中提到的native，我以前以为他是"本地"的意思，就一直不理解。原来是cloud native中的native）
-
-
-
-下面这篇文章中我介绍过SpringBoot 3.0中新增了很多对云原生的支持。
-
-
-
 [Spring 6.0和SpringBoot 3.0有什么新特性？](spring-framework-6-and-boot-3-features.md)
 
 

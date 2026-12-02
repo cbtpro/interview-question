@@ -179,7 +179,7 @@ private static /* synthetic */ void lambda$main$0(String s) {
 }
 ```
 
-CFR还有很多其他参数，均用于不同场景，读者可以使用java -jar cfr_0_125.jar --help进行了解。这里不逐一介绍了。
+执行 `java -jar cfr_0_125.jar --help` 可查看其他反编译参数。
 
 
 

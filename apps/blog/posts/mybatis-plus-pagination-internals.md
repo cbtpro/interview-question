@@ -168,4 +168,4 @@ selectPage 方法返回的 IPage 对象包含了分页信息（如当前页码�
 
 
 
-总页数、总记录数等的统计是在PaginationInnerInterceptor的willDoQuery方法中实现的，具体大家自行看下代码就可以了，比较容易理解，这里就不展开了。
+分页统计的入口是 `PaginationInnerInterceptor.willDoQuery`。

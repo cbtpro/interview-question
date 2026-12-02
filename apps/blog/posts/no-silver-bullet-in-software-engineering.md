@@ -9,10 +9,6 @@ tags:
 # 典型回答
 
 
-这个问题是很多读者在一些文章中评论的，因为我多次提到过没有银弹，那么这是个啥意思呢？
-
-
-
 没有银弹，其实来源于一本书，书名叫《没有银弹：软件工程的本质性与附属性工作》翻译自《No Silver Bullet—Essence and Accidents of Software Engineering》
 
 

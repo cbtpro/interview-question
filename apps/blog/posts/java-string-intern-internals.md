@@ -69,7 +69,7 @@ public static void main(String[] args) {
 
 
 
-大家可以在 JDK 1.7以上版本中尝试运行以上两段代码，就会发现，s1 == s2的结果是 false，但是s3 == s4的结果是 true。
+在 JDK 1.7 及以上版本中运行这两段代码，s1 == s2的结果是 false，但是s3 == s4的结果是 true。
 
 
 
@@ -88,7 +88,7 @@ public static void main(String[] args) {
 ## intern原理
 
 
-先看一下上面这篇（让你看就去看，你不看，然后就看不懂这篇，就怪我讲的不清楚！哼，咋那么犟呢！？），了解了字符串常量进入常量池的时机之后，我们再回过头分析一下前面的例子：  
+结合字符串常量进入常量池的时机，可以解释前面两段代码的结果。
 
 
 ```plain
@@ -171,7 +171,7 @@ System.out.println(s3 == s4);// ④
 ## a和1有什么不同
 
 
-关于这个问题，我们还有一个变型，可以帮大家更好的理解intern，请大家分别在JDK 1.8和JDK 11及以上的版本中执行以下代码：
+分别在 JDK 1.8 和 JDK 11 及以上版本中执行以下代码，比较 intern 的结果。
 
 
 
@@ -184,7 +184,7 @@ System.out.println(s3 == s4);// ③
 
 
 
-你会发现，在JDK 1.8中，以上代码得到的结果是true，而JDK 11及以上的版本中结果却是false。（有人反馈自己代码执行和我文中的不一样，可能的原因有很多，比如JDK版本不同、操作系统不同、本地编译过的其他代码也有影响等。故而如果现象不一致，可以使用一些在线的Java代码执行工具测试，如：[https://www.bejson.com/runcode/java/](https://www.bejson.com/runcode/java/) 。）
+你会发现，在JDK 1.8中，以上代码得到的结果是true，而JDK 11及以上的版本中结果却是false。（运行结果可能受多种因素影响，如JDK版本不同、操作系统不同、本地编译过的其他代码也有影响等。故而如果现象不一致，可以使用一些在线的Java代码执行工具测试，如：[https://www.bejson.com/runcode/java/](https://www.bejson.com/runcode/java/) 。）
 
 
 

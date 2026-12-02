@@ -7,10 +7,10 @@ tags:
 # 导入文章目录
 
 
-## 📮📮📮必读📮📮📮
+## 学习指南 {#📮📮📮必读📮📮📮}
 
-- [❗❗❗必读❗❗❗](interview-question-bank-reading-guide.md)
-- [💯💯💯我该看哪些东西？](interview-study-guide-by-experience.md)
+- [面试题阅读指南](interview-question-bank-reading-guide.md)
+- [按工作年限准备技术面试](interview-study-guide-by-experience.md)
 
 ## 面试必备
 
@@ -1149,7 +1149,7 @@ tags:
 - [javap命令的作用是什么？](javap-command.md)
 - [jstat命令的作用是什么？](jvm-jstat-command.md)
 
-## 其他专属内容
+## 专题文章 {#其他专属内容}
 
 - [2023网易技术分享](netease-tech-talk-2023.md)
 - [大厂程序员能力模型](big-tech-engineering-competencies.md)

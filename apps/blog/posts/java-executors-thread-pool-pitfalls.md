@@ -105,7 +105,7 @@ Exception in thread "main" java.lang.OutOfMemoryError: GC overhead limit exceede
 
 
 
-如果读者翻看代码的话，也可以发现，其实底层确实是通过`LinkedBlockingQueue`实现的：
+底层使用 `LinkedBlockingQueue`：
 
 
 
@@ -115,10 +115,6 @@ public static ExecutorService newFixedThreadPool(int nThreads) {
                                       0L, TimeUnit.MILLISECONDS,
                                       new LinkedBlockingQueue<Runnable>());
 ```
-
-
-
-如果读者对Java中的阻塞队列有所了解的话，看到这里或许就能够明白原因了。
 
 
 

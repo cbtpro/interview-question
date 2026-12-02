@@ -21,7 +21,7 @@ tags:
 
 
 
-关于synchronized和ReentrantLock的区别，这里我就不展开介绍了，默认大家都是知道的，不知道的看下面这个即可：
+synchronized 和 ReentrantLock 的机制比较见下文链接：
 
 
 

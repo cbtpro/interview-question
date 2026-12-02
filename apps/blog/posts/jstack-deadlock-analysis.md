@@ -117,7 +117,7 @@ Found 1 deadlock.
 
 
 
-哈哈，堆栈写的很明显，它告诉我们 Found one Java-level deadlock，然后指出造成死锁的两个线程的内容。然后，又通过 Java stack information for the threads listed above来显示更详细的死锁的信息。 他说
+堆栈输出中的 `Found one Java-level deadlock` 表示检测到 Java 级死锁。随后列出涉及的两个线程，并在 `Java stack information for the threads listed above` 下给出详细调用栈。
 
 
 

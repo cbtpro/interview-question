@@ -32,6 +32,3 @@ CopyOnWriteArrayList相当于线程安全的ArrayList，CopyOnWriteArrayList使�
 因为通常需要复制整个基础数组，所以可变操作（add()、set() 和 remove() 等等）的开销很大  
 迭代器支持hasNext(), next()等不可变操作，但不支持可变 remove()等操作  
 使用迭代器进行遍历的速度很快，并且不会与其他线程发生冲突。在构造迭代器时，迭代器依赖于不变的数组快照  
-
-
-若有收获，就点个赞吧

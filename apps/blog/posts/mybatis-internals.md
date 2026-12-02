@@ -173,7 +173,7 @@ public <E> List<E> query(Statement statement, ResultHandler resultHandler) throw
 
 其实这三行代码就代表了Mybatis执行SQL的核心逻辑：组装SQL，执行SQL，组装结果。仅此而已。
 
-具体Sql是如何组装的呢？是通过BoundSql来完成的，具体组装的逻辑大家可以从`org.apache.ibatis.mapping.MappedStatement#getBoundSql`中了解，这里不再赘述。
+MyBatis 通过 `BoundSql` 表示组装好的 SQL，组装逻辑见 `org.apache.ibatis.mapping.MappedStatement#getBoundSql`。
 
 ### 处理查询结果
 当我们获取到查询结果之后，就需要对查询结果进行封装，即把查询到的数据库字段映射为DO对象。

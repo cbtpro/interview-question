@@ -7,7 +7,7 @@ tags:
 # Spring Boot 如何让你的 bean 在其他 bean 之前加载
 
 # 典型回答
-面对这个问题的时候，读者朋友们可能会有点懵逼，但是我们回到Bean初始化的本质上来看，Bean初始化有两个时机：
+Bean 初始化有两个时机：
 
 1. Spring容器主动去初始化该Bean
 2. 其他Bean依赖该Bean，该Bean会先被初始化

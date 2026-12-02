@@ -32,10 +32,6 @@ tags:
 
 
 
-其实以上几条，就是我们在下面这篇文章中讲过的：
-
-
-
 [为什么MySQL会选错索引，如何解决？](mysql-optimizer-index-selection.md)
 
 

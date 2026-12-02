@@ -76,4 +76,4 @@ Netty根据不同的场景，有不同的ByteBuf实现，主要的几种分别�
 | DireactByteBuf | Socket相关操作使用+高并发 | Socket相关操作使用+正常流量 |
 
 
-当然Netty中的Buffer性能相比于Java NIO的Buffer也更强，譬如我们熟知的Zero-Copy等，这个我们放到另一篇中剖析
+Netty 的缓冲区还支持零拷贝。

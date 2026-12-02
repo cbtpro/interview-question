@@ -14,11 +14,11 @@ tags:
 
 
 # 扩展知识
-BigDecimal，相信对于很多人来说都不陌生，很多人都知道他的用法，这是一种java.math包中提供的一种可以用来进行精确运算的类型。
+java.math 包中的 BigDecimal 类型支持精确的十进制运算。
 
 
 
-很多人都知道，在进行金额表示、金额计算等场景，不能使用double、float等类型，而是要使用对精度支持的更好的BigDecimal。
+在进行金额表示、金额计算等场景，不能使用double、float等类型，而是要使用对精度支持的更好的BigDecimal。
 
 
 
@@ -55,11 +55,11 @@ if(bigDecimal == bigDecimal1){
 
 
 
-这种错误，相信聪明的读者一眼就可以看出问题，**因为BigDecimal是对象，所以不能用**`**==**`**来判断两个数字的值是否相等。**
+**因为BigDecimal是对象，所以不能用**`**==**`**来判断两个数字的值是否相等。**
 
 
 
-以上这种问题，在有一定的经验之后，还是可以避免的，但是聪明的读者，看一下以下这行代码，你觉得他有问题吗：
+另一种常见写法是调用 equals：
 
 
 
@@ -68,10 +68,6 @@ if(bigDecimal.equals(bigDecimal1)){
     // 两个数相等
 }
 ```
-
-
-
-可以明确的告诉大家，以上这种写法，可能得到的结果和你预想的不一样！
 
 
 
@@ -163,7 +159,7 @@ Compares this  BigDecimal with the specified Object for equality.  Unlike compar
 ## 为什么标度不同
 
 
-这个就涉及到BigDecimal的标度问题了，这个问题其实是比较复杂的，由于不是本文的重点，这里面就简单介绍一下吧。大家感兴趣的话，后面单独讲。
+这里的差异来自 BigDecimal 的标度。
 
 
 

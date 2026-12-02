@@ -64,7 +64,7 @@ jmeter官网：[https://jmeter.apache.org/](https://jmeter.apache.org/)
 
 
 
-给大大家推荐一篇我同事写的jemer实践经验：[https://www.talkwithtrend.com/Article/245389](https://www.talkwithtrend.com/Article/245389)  ，想要了解这个工具怎么用的，可以看下这篇文章。
+JMeter 实践案例：[https://www.talkwithtrend.com/Article/245389](https://www.talkwithtrend.com/Article/245389)
 
 
 

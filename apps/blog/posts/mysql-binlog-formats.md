@@ -49,10 +49,6 @@ MySQL的bin log主要支持三种格式，分别是statement、row以及mixed。
 
 
 
-还有就是下面这篇文章中提到的情况了：
-
-
-
 [为什么MySQL默认使用RR隔离级别？](mysql-default-repeatable-read-isolation.md)
 
 

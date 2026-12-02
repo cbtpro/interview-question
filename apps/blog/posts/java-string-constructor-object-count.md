@@ -187,7 +187,7 @@ public static void main(String[] args) {
 
 
 
-如果你感兴趣，你还能发现，`String s3 = s1 + s2;` 经过编译之后，常量池中是有两个字符串常量的分别是 `示例`、`Chuang`（其实`示例`和`Chuang`是`String s1 = "示例";`和`String s2 = "Chuang";`定义出来的），拼接结果`示例`并不在常量池中。
+`String s3 = s1 + s2;` 经过编译之后，常量池中是有两个字符串常量的分别是 `示例`、`Chuang`（其实`示例`和`Chuang`是`String s1 = "示例";`和`String s2 = "Chuang";`定义出来的），拼接结果`示例`并不在常量池中。
 
 
 

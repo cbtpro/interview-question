@@ -35,7 +35,7 @@ tags:
 
 
 
-说到编译，大家肯定都知道，Java语言中javac命令可以将后缀名为.java的源文件编译为后缀名为.class的可以运行于Java虚拟机的字节码。如果你去看com.sun.tools.javac.main.JavaCompiler的源码，你会发现在compile()中有一个步骤就是调用`desugar()`，这个方法就是负责解语法糖的实现的。
+Java语言中javac命令可以将后缀名为.java的源文件编译为后缀名为.class的可以运行于Java虚拟机的字节码。如果你去看com.sun.tools.javac.main.JavaCompiler的源码，你会发现在compile()中有一个步骤就是调用`desugar()`，这个方法就是负责解语法糖的实现的。
 
 
 
@@ -655,7 +655,7 @@ public class Test
 ### 糖块十 、 for-each
 
 
-增强for循环（`for-each`）相信大家都不陌生，日常开发经常会用到的，他会比for循环要少写很多代码，那么这个语法糖背后是如何实现的呢？
+增强 for 循环（`for-each`）简化了遍历代码。它编译后如何执行？
 
 
 

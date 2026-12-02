@@ -25,14 +25,6 @@ tags:
 
 
 
-关于内存数据库的更多细节，面试的时候一般不太会追问的更多，这里就不展开介绍了，大家感兴趣的话，可以去
-
-
-
 官网地址：[http://www.h2database.com/html/main.html](http://www.h2database.com/html/main.html)
 
 github地址：[https://github.com/h2database/h2database](https://github.com/h2database/h2database)
-
-
-
-查看更多资料。

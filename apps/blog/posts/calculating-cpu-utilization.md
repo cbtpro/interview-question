@@ -278,7 +278,7 @@ CPU(t1,t2)使用率：1-(idle2-idle1)/(( user2+ nice2+ system2+ idle2+ iowait2+ 
 ## CPU利用率和负载
 
 
-很多小伙伴就分不清楚，CPU利用率和负载，这两者之前到底有什么区别和联系呢？
+CPU 利用率和系统负载有什么区别？
 
 
 

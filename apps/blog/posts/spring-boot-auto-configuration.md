@@ -175,7 +175,7 @@ public @interface EnableAutoConfiguration {
 ## EnableAutoConfigurationImportSelector
 
 
-`EnableAutoConfigurationImportSelector`的源码在这里就不贴了，感兴趣的可以直接去看一下，其实实现也比较简单，主要就是使用Spring 4 提供的的`SpringFactoriesLoader`工具类。通过`SpringFactoriesLoader.loadFactoryNames()`读取了ClassPath下面的`META-INF/spring.factories`文件。
+`EnableAutoConfigurationImportSelector` 使用 Spring 4 提供的`SpringFactoriesLoader`工具类。通过`SpringFactoriesLoader.loadFactoryNames()`读取了ClassPath下面的`META-INF/spring.factories`文件。
 
 
 

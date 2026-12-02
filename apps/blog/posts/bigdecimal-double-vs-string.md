@@ -45,7 +45,7 @@ tags:
 ### BigDecimal如何精确计数？
 
 
-如果大家看过BigDecimal的源码，其实可以发现，**实际上一个BigDecimal是通过一个"无标度值"和一个"标度"来表示一个数的。**
+**一个BigDecimal是通过一个"无标度值"和一个"标度"来表示一个数的。**
 
 
 
@@ -73,10 +73,6 @@ public class BigDecimal extends Number implements Comparable<BigDecimal> {
     private final transient long intCompact;
 }
 ```
-
-
-
-关于无标度值的压缩机制大家了解即可，不是本文的重点，大家只需要知道BigDecimal主要是通过一个无标度值和标度来表示的就行了。
 
 
 
@@ -123,7 +119,7 @@ public int scale() {
 
 
 
-我们都知道，想要创建一个对象，需要使用该类的构造方法，在BigDecimal中一共有以下4个构造方法：
+以下四个 BigDecimal 构造方法接受不同类型的参数：
 
 
 

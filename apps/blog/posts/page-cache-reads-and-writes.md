@@ -90,7 +90,7 @@ tags:
 ### 优缺点
 
 
-page cache 的优点非常明显，也很容易理解：
+page cache 的优点包括：
 
 
 

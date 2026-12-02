@@ -103,7 +103,7 @@ return putVal(hash(key), key, value, false, true);
 
 
 
-**putVal 方法主要实现如下，给大家增加了注释：**
+**putVal 方法的主要实现如下：**
 
 
 

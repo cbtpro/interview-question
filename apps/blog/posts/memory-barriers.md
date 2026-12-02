@@ -9,10 +9,6 @@ tags:
 # 典型回答
 
 
-（无关紧要的话：这个问题也困扰了我好久，之前一直没深究，毕竟这东西离开发太远了，但是最近在volatile的介绍中有很多人问这个东西到底是咋加的，还有的兄弟说我介绍的根本不对，那我就抽空研究了一下，和大家一起学习。但是本文的内容太底层了，我个人觉得了解即可。。。）
-
-
-
 为了保证volatile变量的可见性和禁止指令重排序，Java会在生成的字节码中插入内存屏障来实现。
 
 
@@ -129,11 +125,11 @@ class OrderAccess : public AllStatic {
 >
 > stlr 的全称是 store release register，包括 StoreStore barrier 和 LoadStore barrier（场景少），通常使用 release 语义将寄存器的值写入内存；
 >
-> ldar 的全称是 load acquire register，包括 LoadLoad barrier 和 LoadStore barrier（对，你没看错，我没写错），通常使用 acquire 语义从内存中将值加载入寄存器；
+> ldar 的全称是 load acquire register，包括 LoadLoad barrier 和 LoadStore barrier，通常使用 acquire 语义从内存中将值加载入寄存器；
 >
 > 
 >
-> （这个我觉得不需要被，也不太用关注，只不过注意一下这里的release和acquire等操作就行了，因为看JDK源码的时候，会有响应的代码）
+> JDK 源码中也会用到 release 和 acquire 语义。
 >
 > 所以，只需要记住：
 >

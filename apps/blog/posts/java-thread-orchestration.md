@@ -25,4 +25,4 @@ CompletableFuture类实现了Future接口，所以你还是可以像以前一样
 
 
 
-关于CompletableFuture的具体用法，大家可以参考：[https://juejin.cn/post/7140244126679138312](https://juejin.cn/post/7140244126679138312)  这篇介绍的挺全的。
+[CompletableFuture 用法示例](https://juejin.cn/post/7140244126679138312)

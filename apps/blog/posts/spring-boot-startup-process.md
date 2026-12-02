@@ -135,7 +135,7 @@ private <T> Collection<? extends T> getSpringFactoriesInstances(Class<T> type, C
 ### SpringApplication.run
 
 
-看完了new SpringApplication接下来就在看看run方法做了哪些事情。这个方法是 SpringApplication 类的核心，用于启动 Spring Boot 应用。
+SpringApplication 的核心方法 run 用于启动 Spring Boot 应用。
 
 
 
@@ -389,7 +389,7 @@ public void refresh() throws BeansException, IllegalStateException {
 
 
 
-但是，很多人都会忽略一个关键的步骤（网上很多介绍SpringBoot启动流程的都没提到），那就是Web容器的启动，及Tomcat的启动其实也是在这个步骤。
+刷新应用上下文时还会启动 Web 容器，例如 Tomcat。
 
 
 
