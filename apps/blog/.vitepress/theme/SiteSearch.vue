@@ -42,6 +42,7 @@ onUnmounted(() => window.removeEventListener('keydown', onShortcut))
   align-items: center;
   gap: 7px;
   min-height: 36px;
+  margin-inline-start: clamp(12px, 3vw, 32px);
   margin-inline-end: 14px;
   padding: 0 9px;
   border: 1px solid var(--vp-c-divider);

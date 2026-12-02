@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { onContentUpdated } from 'vitepress'
+import { useImageGestures } from './useImageGestures.mts'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId } from 'vue'
 
 type Slide = {
   src: string
   srcset: string
   alt: string
-  caption: string
+  name: string
   link: string
 }
 
 const dialog = ref<HTMLDialogElement>()
-const closeButton = ref<HTMLButtonElement>()
+const stage = ref<HTMLButtonElement>()
+const previewImage = ref<HTMLImageElement>()
 const titleId = useId()
 const slides = shallowRef<Slide[]>([])
 const index = ref(0)
@@ -22,7 +24,8 @@ let article: HTMLElement | null = null
 let mounted = false
 let returnFocus: HTMLElement | null = null
 let unlockScroll: (() => void) | undefined
-let backdropPress = false
+const { imageStyle, reset, pointerDown, pointerMove, pointerUp, pointerCancel, pointerClick, wheel } =
+  useImageGestures(stage, previewImage, () => closeGallery(), changeSlide)
 const triggers = new Map<Element, HTMLImageElement>()
 const restoreAttributes: (() => void)[] = []
 
@@ -53,6 +56,25 @@ function imageCaption(image: HTMLImageElement) {
     if (text && !/^(?:image[-_ .]?)?[\da-f][\da-f._-]*\.(?:png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(text)) return text
   }
   return ''
+}
+
+const filenamePattern = /\.(?:avif|bmp|gif|ico|jpe?g|png|svg|webp)$/i
+
+function imageName(image: HTMLImageElement, src: string, fallback: string) {
+  // Imported Markdown often keeps the original filename in alt and serves a hashed URL.
+  const originalName = image.alt.trim()
+  if (filenamePattern.test(originalName)) return originalName.split(/[\\/]/).pop() || originalName
+  if (!src) return fallback
+  try {
+    const url = new URL(src, document.baseURI)
+    if (url.protocol === 'http:' || url.protocol === 'https:') {
+      const filename = url.pathname.split('/').pop()
+      if (filename) return decodeURIComponent(filename)
+    }
+  } catch {
+    // Use the description for images without a usable filename.
+  }
+  return fallback
 }
 
 function imageAnchor(image: HTMLImageElement) {
@@ -88,7 +110,8 @@ function toSlide(image: HTMLImageElement, position: number): Slide {
     }
   }
 
-  return { src, srcset, alt: caption || '第 ' + (position + 1) + ' 张文章图片', caption, link }
+  const name = imageName(image, src, caption || '图片 ' + (position + 1))
+  return { src, srcset, alt: caption || name, name, link }
 }
 
 function lockPageScroll() {
@@ -120,11 +143,11 @@ function openImage(image: HTMLImageElement) {
   slides.value = images.map(toSlide)
   index.value = position
   imageFailed.value = false
-  backdropPress = false
+  reset()
   returnFocus = focusableTrigger(image)
   unlockScroll = lockPageScroll()
   modal.showModal()
-  closeButton.value?.focus({ preventScroll: true })
+  void nextTick(() => stage.value?.focus({ preventScroll: true }))
   return true
 }
 
@@ -134,6 +157,7 @@ function closeGallery(restoreFocus = true) {
   if (dialog.value?.open) dialog.value.close()
   unlockScroll?.()
   unlockScroll = undefined
+  reset()
   slides.value = []
   if (restoreFocus && trigger?.isConnected) trigger.focus({ preventScroll: true })
 }
@@ -141,6 +165,7 @@ function closeGallery(restoreFocus = true) {
 function changeSlide(delta: number) {
   const total = slides.value.length
   if (total < 2) return
+  reset()
   imageFailed.value = false
   index.value = (index.value + delta + total) % total
 }
@@ -232,38 +257,57 @@ onBeforeUnmount(() => {
     @cancel.prevent="closeGallery()"
     @close="!dialog?.open && closeGallery()"
     @keydown="onGalleryKey"
-    @pointerdown="backdropPress = $event.target === dialog"
-    @click.self="backdropPress && closeGallery()"
   >
-    <header class="gallery-header">
-      <h2 :id="titleId">图片查看器</h2>
-      <span v-if="current" class="gallery-counter" aria-live="polite">第 {{ index + 1 }} 张 / 共 {{ slides.length }} 张</span>
-      <button ref="closeButton" type="button" class="gallery-button" autofocus @click="closeGallery()">关闭</button>
-    </header>
-    <div v-if="current" class="gallery-stage">
-      <img
-        v-if="!imageFailed"
-        :key="index"
-        :src="current.src || undefined"
-        :srcset="current.srcset || undefined"
-        :sizes="current.srcset ? '100vw' : undefined"
-        :alt="current.alt"
-        draggable="false"
-        @error="imageFailed = true"
-      >
-      <div v-else class="image-error" role="status">
-        <p>图片暂时无法显示。</p>
-        <a v-if="current.src" :href="current.src" target="_blank" rel="noopener noreferrer">打开原图</a>
+    <template v-if="current">
+      <header class="gallery-header">
+        <h2 :id="titleId" :title="current.name">{{ current.name }}</h2>
+      </header>
+
+      <div class="gallery-viewport">
+        <button
+          ref="stage"
+          type="button"
+          class="gallery-stage"
+          :aria-label="'关闭图片预览：' + current.alt"
+          @pointerdown="pointerDown"
+          @pointermove="pointerMove"
+          @pointerup="pointerUp"
+          @pointercancel="pointerCancel"
+          @lostpointercapture="pointerCancel"
+          @click.stop.prevent="pointerClick"
+          @wheel="wheel"
+        >
+          <img
+            v-if="!imageFailed"
+            :key="index"
+            ref="previewImage"
+            :src="current.src || undefined"
+            :srcset="current.srcset || undefined"
+            :sizes="current.srcset ? '100vw' : undefined"
+            :alt="current.alt"
+            :style="imageStyle"
+            draggable="false"
+            @error="imageFailed = true"
+          >
+        </button>
+        <div v-if="imageFailed" class="image-error" role="status">
+          <p>图片暂时无法显示。</p>
+          <a v-if="current.src" :href="current.src" target="_blank" rel="noopener noreferrer">打开原图</a>
+        </div>
       </div>
-    </div>
-    <footer v-if="current" class="gallery-footer">
-      <button v-if="slides.length > 1" type="button" class="gallery-button" @click="changeSlide(-1)">上一张</button>
-      <div class="gallery-caption">
-        <p v-if="current.caption">{{ current.caption }}</p>
+
+      <footer class="gallery-footer">
+        <div v-if="slides.length > 1" class="gallery-arrows">
+          <button type="button" class="gallery-prev" aria-label="上一张" title="上一张" @click="changeSlide(-1)" />
+          <button type="button" class="gallery-next" aria-label="下一张" title="下一张" @click="changeSlide(1)" />
+        </div>
         <a v-if="current.link" :href="current.link" target="_blank" rel="noopener noreferrer">打开图片链接</a>
-      </div>
-      <button v-if="slides.length > 1" type="button" class="gallery-button" @click="changeSlide(1)">下一张</button>
-    </footer>
+        <span class="gallery-counter" aria-live="polite" aria-atomic="true">
+          <span aria-hidden="true">{{ index + 1 }} / {{ slides.length }}</span>
+          <span class="visually-hidden">第 {{ index + 1 }} 张，共 {{ slides.length }} 张</span>
+        </span>
+      </footer>
+    </template>
   </dialog>
 </template>
 
@@ -278,96 +322,116 @@ onBeforeUnmount(() => {
 .article-image-gallery {
   position: fixed;
   inset: 0;
-  width: min(1160px, calc(100vw - 36px));
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
   max-width: none;
-  max-height: calc(100dvh - 36px);
-  margin: auto;
-  padding: 0;
-  overflow: auto;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: hidden;
   overscroll-behavior: contain;
-  border: 1px solid #7384a84a;
-  border-radius: 16px;
-  background: #101827;
-  color: #f1f5ff;
-  box-shadow: 0 24px 80px #0008;
+  border: 0;
+  background: #141618;
+  color: #f3f4f5;
+  color-scheme: dark;
 }
 
-.article-image-gallery::backdrop { background: #080d19d9; }
+.article-image-gallery[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.article-image-gallery::backdrop { background: #141618; }
 
 .gallery-header,
 .gallery-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  min-height: 52px;
-  padding: 8px 16px;
+  min-height: 54px;
+  padding-inline: clamp(16px, 3vw, 44px);
 }
 
-.gallery-header { border-bottom: 1px solid #c1d0ee29; }
-.gallery-footer { border-top: 1px solid #c1d0ee29; }
+.gallery-header h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .875rem;
+  font-weight: 500;
+  color: #d4d7db;
+}
 
-.gallery-header h2 { font-size: 1rem; font-weight: 680; }
-.gallery-counter { color: #c7d4eb; font-size: .84rem; }
+.gallery-viewport { position: relative; min-width: 0; min-height: 0; }
 
 .gallery-stage {
   display: grid;
   place-items: center;
-  min-height: 88px;
-  padding: 12px;
-  background: #080f1b;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: zoom-out;
 }
 
 .gallery-stage img {
   display: block;
+  width: auto;
+  height: auto;
   max-width: 100%;
-  max-height: max(70px, calc(100dvh - 190px));
-  object-fit: contain;
-  user-select: none;
+  max-height: 100%;
+  pointer-events: none;
 }
 
-.gallery-button {
-  flex: 0 0 auto;
-  min-height: 36px;
-  padding: 4px 11px;
-  border: 1px solid #c1d0ee47;
-  border-radius: 7px;
-  background: #ffffff0b;
-  color: #f1f5ff;
-  font-size: .87rem;
-  font-weight: 620;
+.gallery-arrows { display: flex; gap: 4px; }
+.gallery-arrows button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #d4d7db;
 }
 
-.gallery-button:hover { background: #ffffff24; }
-.gallery-button:focus-visible,
-.gallery-caption a:focus-visible,
-.image-error a:focus-visible {
-  outline: 2px solid #85e2d1;
-  outline-offset: 2px;
+.gallery-arrows button::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+}
+.gallery-prev::before { transform: translateX(2px) rotate(-135deg); }
+.gallery-next::before { transform: translateX(-2px) rotate(45deg); }
+@media (hover: hover) {
+  .gallery-arrows button:hover { background: #ffffff16; color: white; }
 }
 
-.gallery-caption {
-  flex: 1;
-  min-width: 0;
-  max-height: 3.25em;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  color: #d0dcf1;
-  font-size: .86rem;
-  line-height: 1.5;
+.article-image-gallery :is(button, a):focus-visible { outline: 2px solid #a8e0d8; outline-offset: -3px; }
+.gallery-counter {
+  margin-inline-start: auto;
+  color: #c2c6ca;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gallery-footer a, .image-error a { color: #b8e2db; text-decoration: underline; }
+.gallery-footer a { font-size: .875rem; }
+
+.image-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   text-align: center;
+  pointer-events: none;
 }
-
-.gallery-caption a,
-.image-error a { color: #a2e8dd; text-decoration: underline; }
-
-.image-error { padding: 28px 0; color: #d0dcf1; text-align: center; }
-
-@media (max-width: 560px) {
-  .article-image-gallery { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 10px; }
-  .gallery-header, .gallery-footer { padding-inline: 9px; gap: 7px; }
-  .gallery-stage { padding: 5px; }
-  .gallery-button { padding-inline: 7px; }
-  .gallery-counter { font-size: .75rem; }
-}
+.image-error a { display: inline-block; padding: 8px; pointer-events: auto; }
 </style>
