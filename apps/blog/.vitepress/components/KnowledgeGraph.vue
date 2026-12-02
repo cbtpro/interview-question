@@ -15,6 +15,9 @@ const article = ref(null)
 const page = ref(0)
 const hovered = ref(null)
 const plot = ref(null)
+const legendList = ref(null)
+const legendHeight = ref(34)
+const guide = ref(null)
 const flatCanvas = ref(null)
 const webglCanvas = ref(null)
 const hasThree = ref(false)
@@ -33,7 +36,19 @@ const words = computed(() => query.value.trim().toLocaleLowerCase('zh-CN').split
 const currentArticle = computed(() => article.value === null ? null : graph.articles[article.value])
 const currentTopic = computed(() => topic.value === null ? null : graph.topics[topic.value])
 const overview = computed(() => topic.value === null)
-const title = computed(() => currentArticle.value ? '文章引用' : currentTopic.value?.name ?? '标签总览')
+const mapLabel = computed(() => currentArticle.value ? currentArticle.value.title + '的引用图谱' : currentTopic.value?.name ?? '面试知识图谱')
+const numberFormat = new Intl.NumberFormat('zh-CN')
+const legend = computed(() => {
+  if (overview.value) return [
+    ['root', '总览起点'], ['topic', '标签'], ['link', '标签分支'], ['reference', '跨标签引用'],
+  ]
+  if (currentArticle.value) return [
+    ['article', '文章'], ...(directory.value.length ? [['reference', '文章引用']] : []),
+  ]
+  return [
+    ['topic', '标签'], ...(visible.value.length ? [['article', '文章'], ['link', '标签归属'], ['reference', '文章引用']] : []),
+  ]
+})
 const listTitle = computed(() => {
   if (currentArticle.value) return '关联文章'
   if (words.value.length) return '搜索结果'
@@ -97,6 +112,7 @@ const matchingTopics = computed(() => {
 
 let renderer
 function resetDirectory() {
+  if (guide.value) guide.value.open = false
   query.value = ''
   page.value = 0
   hovered.value = null
@@ -136,6 +152,14 @@ function activate(item, event) {
   }
 }
 
+function closeGuide(event) {
+  if (!guide.value?.open) return
+  const keyboard = event.type === 'keydown'
+  if (!keyboard && guide.value.contains(event.target)) return
+  guide.value.open = false
+  if (keyboard) guide.value.querySelector('summary')?.focus()
+}
+
 function changePage(step) {
   page.value += step
   hovered.value = null
@@ -148,7 +172,7 @@ const scene = computed(() => {
   const items = overview.value
     ? topTopics.map((id) => ({ ...topicItem(id), muted: matchingTopics.value !== null && !matchingTopics.value.has(id) }))
     : visible.value
-  const layout = layoutKnowledgeBoard(root, items, columns.value, currentArticle.value ? 'reference' : 'branch')
+  const layout = layoutKnowledgeBoard(root, items, columns.value, currentArticle.value ? 'reference' : 'branch', legendHeight.value)
   layout.dark = dark.value
   const hot = hovered.value
   if (!hot) return layout
@@ -172,6 +196,7 @@ const sceneNodes = computed(() => new Map(scene.value.nodes.map((node) => [node.
 const boardStyle = computed(() => ({
   height: scene.value.height + 'px',
   '--label-width': scene.value.labelWidth + 'cqi',
+  '--legend-height': legendHeight.value + 'px',
 }))
 function labelPlacement(node) {
   const point = projections.value[node.key] ?? node
@@ -289,10 +314,12 @@ onMounted(() => {
   mounted = true
   const updateBoard = () => {
     boardWidth.value = plot.value.clientWidth
+    legendHeight.value = legendList.value.offsetHeight
     scheduleFlat()
   }
   observer = new ResizeObserver(updateBoard)
   observer.observe(plot.value)
+  observer.observe(legendList.value)
   updateBoard()
   const updateTheme = () => { dark.value = document.documentElement.classList.contains('dark') }
   updateTheme()
@@ -330,34 +357,32 @@ onBeforeUnmount(() => {
     <header class="knowledge-intro">
       <div>
         <h1>面试知识图谱</h1>
-        <p>展开标签，点击文章节点阅读原文。</p>
+        <p>按标签浏览面试题，沿引用关系查找相关文章。</p>
       </div>
-      <dl class="knowledge-stats">
-        <div><dt>标签</dt><dd>{{ graph.topics.length }}</dd></div>
-        <div><dt>文章</dt><dd>{{ graph.articles.length }}</dd></div>
-        <div><dt>站内引用</dt><dd>{{ graph.referenceCount }}</dd></div>
+      <dl class="knowledge-stats" aria-label="知识库统计">
+        <div><dt>标签</dt><dd>{{ numberFormat.format(graph.topics.length) }}</dd></div>
+        <div><dt>文章</dt><dd>{{ numberFormat.format(graph.articles.length) }}</dd></div>
+        <div><dt>站内引用</dt><dd>{{ numberFormat.format(graph.referenceCount) }}</dd></div>
       </dl>
     </header>
 
     <div class="workspace">
-      <section class="map" aria-labelledby="knowledge-map-title">
-        <header class="map-header">
-          <div>
-            <p v-if="currentArticle" class="map-category">{{ currentTopic.name }}</p>
-            <h2 id="knowledge-map-title">{{ title }}</h2>
-          </div>
-          <div v-if="hasThree || !overview" class="map-actions">
+      <section class="map" :aria-label="mapLabel">
+        <div ref="plot" class="plot" :class="{ three: hasThree }" :style="boardStyle"
+          @pointerdown.capture="closeGuide" @keydown.esc="closeGuide">
+          <nav v-if="!overview" class="map-navigation" aria-label="图谱导航">
             <button v-if="currentArticle" type="button" @click="showTopic(topic)">返回标签</button>
-            <button v-if="!overview" type="button" @click="showOverview">标签总览</button>
-            <div v-if="hasThree" class="camera-actions" role="group" aria-label="图谱视角">
-              <button type="button" aria-label="缩小图谱" title="缩小图谱" @click="renderer?.zoom(-1)">−</button>
-              <button type="button" aria-label="放大图谱" title="放大图谱" @click="renderer?.zoom(1)">+</button>
-              <button type="button" @click="renderer?.reset()">重置视角</button>
-            </div>
+            <button type="button" @click="showOverview">返回总览</button>
+          </nav>
+          <div v-if="hasThree" class="camera-actions" role="group" aria-label="图谱视角">
+            <button type="button" aria-label="缩小图谱" title="缩小图谱" @click="renderer?.zoom(-1)">−</button>
+            <button type="button" aria-label="放大图谱" title="放大图谱" @click="renderer?.zoom(1)">+</button>
+            <button type="button" aria-label="重置视角" title="重置视角" @click="renderer?.reset()">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.5 10a8.5 8.5 0 1 1 .8 6M3.5 4.5V10H9"/>
+              </svg>
+            </button>
           </div>
-        </header>
-
-        <div ref="plot" class="plot" :class="{ three: hasThree }" :style="boardStyle">
           <canvas v-show="!hasThree" ref="flatCanvas" aria-hidden="true" />
           <canvas ref="webglCanvas" class="webgl-canvas" aria-hidden="true" />
           <component
@@ -385,15 +410,20 @@ onBeforeUnmount(() => {
             <span class="node-label">{{ node.label }}</span>
           </component>
           <div v-if="hovered && sceneNodes.has(hovered.key)" class="plot-tooltip" aria-hidden="true">{{ hovered.label }}</div>
+          <ul ref="legendList" class="map-legend" aria-label="图例">
+            <li v-for="[key, label] in legend" :key="key"><i :class="'key-' + key" aria-hidden="true" />{{ label }}</li>
+          </ul>
+          <details ref="guide" class="map-help">
+            <summary>读图说明</summary>
+            <div class="map-help-body">
+              <p v-if="overview">标签节点越大，收录的文章越多。点击标签可展开文章。</p>
+              <p v-if="overview">将指针移到标签上，或用 Tab 聚焦标签，可查看引用最多的 8 组跨标签关系。</p>
+              <p v-else-if="currentArticle">虚线连接当前文章和有引用关系的文章。引用方向列在知识导航中。</p>
+              <p v-else>点击文章打开原文。聚焦文章可查看当前页的引用连线，在知识导航中点“引用”可查看完整关系。</p>
+              <p v-if="hasThree">拖动空白处可旋转图谱，用加减按钮缩放。</p>
+            </div>
+          </details>
         </div>
-
-        <footer class="map-legend" aria-label="图例">
-          <span><i class="key-topic" />标签</span>
-          <span v-if="!overview"><i class="key-article" />文章</span>
-          <span><i class="key-link" />标签归属</span>
-          <span><i class="key-reference" />站内引用</span>
-          <span v-if="hasThree" class="map-hint">拖动旋转，Ctrl 或 ⌘ 配合滚轮缩放</span>
-        </footer>
       </section>
 
       <aside class="map-sidebar" tabindex="0" aria-label="知识图谱右侧导航">
