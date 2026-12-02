@@ -135,6 +135,14 @@ const tasksByDay = computed(() => {
 const selectedTasks = computed(() => tasksByDay.value.get(selectedDay.value) ?? [])
 const completedTasks = computed(() => selectedTasks.value.filter(task => task.done).length)
 
+type CalendarCell = {
+  day: string
+  date: number
+  taskCount: number
+  completedCount: number
+  status?: 'pending' | 'in-progress' | 'completed'
+}
+
 const days = computed(() => {
   if (!selectedDay.value) return []
   const first = parseDay(selectedDay.value)
@@ -143,12 +151,18 @@ const days = computed(() => {
   const last = new Date(first)
   last.setMonth(first.getMonth() + 1, 0)
 
-  const cells = Array.from({ length: padding }, () => null as { day: string; date: number; tasks: number } | null)
+  const cells: (CalendarCell | null)[] = Array.from({ length: padding }, () => null)
   for (let date = 1; date <= last.getDate(); date++) {
     const current = new Date(first)
     current.setDate(date)
     const day = localStudyDay(current)
-    cells.push({ day, date, tasks: tasksByDay.value.get(day)?.length ?? 0 })
+    const tasks = tasksByDay.value.get(day) ?? []
+    const taskCount = tasks.length
+    const completedCount = tasks.filter(task => task.done).length
+    const status = !taskCount ? undefined
+      : completedCount === taskCount ? 'completed'
+      : completedCount ? 'in-progress' : 'pending'
+    cells.push({ day, date, taskCount, completedCount, status })
   }
   while (cells.length % 7) cells.push(null)
   return cells
@@ -278,7 +292,8 @@ function addManualTask() {
                 type="button"
                 class="study-day"
                 :data-study-day="cell.day"
-                :aria-label="dateFormatter.format(parseDay(cell.day)) + (cell.tasks ? '，' + cell.tasks + ' 项任务' : '')"
+                :data-task-state="cell.status"
+                :aria-label="dateFormatter.format(parseDay(cell.day)) + (cell.taskCount ? `，${cell.taskCount} 项任务，已完成 ${cell.completedCount} 项` : '')"
                 :aria-pressed="cell.day === selectedDay"
                 :aria-current="cell.day === today ? 'date' : undefined"
                 :tabindex="cell.day === selectedDay ? 0 : -1"
@@ -286,7 +301,7 @@ function addManualTask() {
                 @keydown="onCalendarKey"
               >
                 {{ cell.date }}
-                <span v-if="cell.tasks" class="study-day-dot" aria-hidden="true" />
+                <span v-if="cell.status" class="study-day-marker" aria-hidden="true" />
               </button>
             </template>
           </div>
@@ -295,7 +310,12 @@ function addManualTask() {
         <div class="study-card study-tasks">
           <div class="study-task-header">
             <h3><time :datetime="selectedDay">{{ selectedTitle }}</time></h3>
-            <span v-if="selectedTasks.length" class="study-caption" aria-live="polite">
+            <span
+              v-if="selectedTasks.length"
+              class="study-caption"
+              :class="{ 'study-task-count-done': completedTasks === selectedTasks.length }"
+              aria-live="polite"
+            >
               已完成 {{ completedTasks }} / {{ selectedTasks.length }}
             </span>
           </div>
@@ -386,15 +406,21 @@ function addManualTask() {
 .learning-dashboard {
   --study-accent: #177a70;
   --study-accent-soft: #ddf5ef;
+  --study-pending: #a16207;
+  --study-complete: #166534;
+  --study-complete-soft: #dcfce7;
   --study-panel: var(--vp-c-bg);
   max-width: 1480px;
   margin: 56px auto 0;
   padding-inline: clamp(20px, 4.8vw, 72px);
 }
 
-:global(.dark) .learning-dashboard {
+.dark .learning-dashboard {
   --study-accent: #77e0cd;
   --study-accent-soft: #1b3837;
+  --study-pending: #fbbf24;
+  --study-complete: #86efac;
+  --study-complete-soft: #173522;
   --study-panel: var(--vp-c-bg-soft);
 }
 
@@ -648,14 +674,37 @@ function addManualTask() {
   font-weight: 700;
 }
 
-.study-day-dot {
+.study-day[data-task-state="completed"] {
+  color: var(--study-complete);
+  background: var(--study-complete-soft);
+}
+
+.study-day[data-task-state="completed"][aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--study-complete);
+}
+
+.study-day-marker {
   position: absolute;
   right: 6px;
   bottom: 5px;
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--study-pending);
   border-radius: 50%;
-  background: var(--study-accent);
+}
+
+.study-day[data-task-state="in-progress"] .study-day-marker {
+  background: var(--study-pending);
+}
+
+.study-day[data-task-state="completed"] .study-day-marker {
+  width: 9px;
+  height: 5px;
+  border: 0;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  border-radius: 0;
+  transform: rotate(-45deg);
 }
 
 .study-task-list {
@@ -677,8 +726,12 @@ function addManualTask() {
 
 .study-task-done a,
 .study-task-done > span {
-  color: var(--vp-c-text-2);
+  color: var(--study-complete);
   text-decoration: line-through;
+}
+
+.study-task-count-done {
+  color: var(--study-complete);
 }
 
 .study-task-form {
@@ -731,6 +784,10 @@ function addManualTask() {
   height: 1rem;
   margin: 0;
   accent-color: var(--study-accent);
+}
+
+.study-task-done input {
+  accent-color: var(--study-complete);
 }
 
 .study-dialog {
