@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { onScopeDispose, watch, type Ref } from 'vue'
 
 const MAX_SCALE = 5
 const TAP_SLOP = 8
@@ -26,19 +26,32 @@ export function useImageGestures(
   onTap: () => void,
   onSwipe: (delta: number) => void,
 ) {
-  const pose = ref<Pose>({ scale: 1, x: 0, y: 0 })
-  const imageStyle = computed(() => ({
-    transformOrigin: 'center',
-    transform: `translate(${pose.value.x}px, ${pose.value.y}px) scale(${pose.value.scale})`,
-  }))
-
+  let pose: Pose = { scale: 1, x: 0, y: 0 }
+  let frame: number | undefined
+  let geometry: ReturnType<typeof measureGeometry>
   const pointers = new Map<number, Point>()
   let origin: Point = { x: 0, y: 0 }
-  let initialPose = pose.value
+  let initialPose = pose
   let initialDistance = 0
   let moved = false
   let multiple = false
   let pendingTap = false
+
+  function measureGeometry() {
+    const target = stage.value
+    const picture = image.value
+    if (!target || !picture?.naturalWidth || !picture.naturalHeight) return
+    const bounds = target.getBoundingClientRect()
+    const ratio = Math.min(1, bounds.width / picture.naturalWidth, bounds.height / picture.naturalHeight)
+    return {
+      width: bounds.width,
+      height: bounds.height,
+      centerX: bounds.left + bounds.width / 2,
+      centerY: bounds.top + bounds.height / 2,
+      imageWidth: picture.naturalWidth * ratio,
+      imageHeight: picture.naturalHeight * ratio,
+    }
+  }
 
   function reset() {
     const target = stage.value
@@ -47,39 +60,44 @@ export function useImageGestures(
     }
     pointers.clear()
     pendingTap = false
-    pose.value = { scale: 1, x: 0, y: 0 }
+    if (frame !== undefined) cancelAnimationFrame(frame)
+    frame = undefined
+    geometry = undefined
+    pose = { scale: 1, x: 0, y: 0 }
+    image.value?.style.removeProperty('transform')
   }
+
+  onScopeDispose(reset)
 
   watch([stage, image], ([target, picture], _, onCleanup) => {
     reset()
     if (!target || !picture || typeof ResizeObserver === 'undefined') return
-    const dimensions = () => [target.clientWidth, target.clientHeight, picture.offsetWidth, picture.offsetHeight]
-    let previous = dimensions()
+    geometry = measureGeometry()
     const observer = new ResizeObserver(() => {
-      const current = dimensions()
-      if (current.some((value, i) => value !== previous[i])) reset()
-      previous = current
+      const next = measureGeometry()
+      if (geometry && (next?.width !== geometry.width || next?.height !== geometry.height)) reset()
+      geometry = next
     })
     observer.observe(target)
-    observer.observe(picture)
     onCleanup(() => observer.disconnect())
   }, { flush: 'post' })
 
   function place(scale: number, x: number, y: number) {
-    const target = stage.value
-    const picture = image.value
-    if (!target || !picture?.offsetWidth || !picture.offsetHeight) return
-    const limitX = Math.max(0, (picture.offsetWidth * scale - target.clientWidth) / 2)
-    const limitY = Math.max(0, (picture.offsetHeight * scale - target.clientHeight) / 2)
-    pose.value = { scale, x: clamp(x, -limitX, limitX), y: clamp(y, -limitY, limitY) }
+    const bounds = geometry ??= measureGeometry()
+    if (!bounds) return
+    const limitX = Math.max(0, (bounds.imageWidth * scale - bounds.width) / 2)
+    const limitY = Math.max(0, (bounds.imageHeight * scale - bounds.height) / 2)
+    pose = { scale, x: clamp(x, -limitX, limitX), y: clamp(y, -limitY, limitY) }
+    frame ??= requestAnimationFrame(() => {
+      frame = undefined
+      if (image.value) image.value.style.transform = `translate3d(${pose.x}px, ${pose.y}px, 0) scale(${pose.scale})`
+    })
   }
 
   function zoom(initial: Pose, anchor: Point, current: Point, scale: number) {
-    const target = stage.value
-    if (!target) return
-    const bounds = target.getBoundingClientRect()
-    const centerX = bounds.left + bounds.width / 2
-    const centerY = bounds.top + bounds.height / 2
+    const bounds = geometry ??= measureGeometry()
+    if (!bounds) return
+    const { centerX, centerY } = bounds
     const ratio = scale / initial.scale
     // Keep the same image coordinate under the moving midpoint until an edge is reached.
     place(scale,
@@ -93,13 +111,14 @@ export function useImageGestures(
     if (!a) return
     origin = b ? midpoint(a, b) : a
     initialDistance = b ? distance(a, b) : 0
-    initialPose = pose.value
+    initialPose = pose
   }
 
   function pointerDown(event: PointerEvent) {
     if (event.button !== 0 || pointers.has(event.pointerId)) return
     pendingTap = false
     if (!pointers.size) {
+      geometry = measureGeometry()
       moved = false
       multiple = false
     } else {
@@ -153,9 +172,8 @@ export function useImageGestures(
     rebase()
   }
 
-  function pointerClick(event: MouseEvent) {
-    // Native button activation from the keyboard or assistive technology has no pointer sequence.
-    if (event.detail !== 0 && !pendingTap) return
+  function pointerClick() {
+    if (!pendingTap) return
     pendingTap = false
     onTap()
   }
@@ -164,11 +182,12 @@ export function useImageGestures(
     const target = stage.value
     if (!target || !image.value || pointers.size || !event.deltaY) return
     event.preventDefault()
-    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? target.clientHeight : 1
-    const scale = clamp(pose.value.scale * Math.exp(-event.deltaY * unit / 300), 1, MAX_SCALE)
+    if (frame === undefined) geometry = measureGeometry()
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? geometry?.height ?? 1 : 1
+    const scale = clamp(pose.scale * Math.exp(-event.deltaY * unit / 300), 1, MAX_SCALE)
     const anchor = { x: event.clientX, y: event.clientY }
-    zoom(pose.value, anchor, anchor, scale)
+    zoom(pose, anchor, anchor, scale)
   }
 
-  return { imageStyle, reset, pointerDown, pointerMove, pointerUp, pointerCancel, pointerClick, wheel }
+  return { reset, pointerDown, pointerMove, pointerUp, pointerCancel, pointerClick, wheel }
 }

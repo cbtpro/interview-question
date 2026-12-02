@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { getScrollOffset, onContentUpdated, useData } from 'vitepress'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { studyUrl, useStudyStore, type Reading } from '../study-store.mts'
 
 type Position = Pick<Reading, 'url' | 'title' | 'heading' | 'offset' | 'scrollY' | 'progress'>
-type Article = { url: string; element: HTMLElement; headings: HTMLElement[] }
+type ReadingGeometry = { start: number; end: number; viewportOffset: number; headings: { id: string; top: number }[] }
+type Article = { url: string; element: HTMLElement; headings: HTMLElement[]; geometry?: ReadingGeometry }
 
 const { page, site } = useData()
 const { state, ready, recordReading, markComplete } = useStudyStore()
 const toolbar = ref<HTMLElement>()
 const progress = ref(0)
-const position = ref(0)
+const resumePoint = shallowRef<Reading>()
 const articleUrl = computed(() => {
   const path = page.value.relativePath
   if (page.value.isNotFound || !path?.startsWith('posts/') || path === 'posts/index.md') return ''
@@ -19,10 +20,7 @@ const articleUrl = computed(() => {
 const saved = computed(() => state.value.readings[articleUrl.value])
 const completed = computed(() => saved.value?.completed ?? false)
 const shownProgress = computed(() => completed.value ? 100 : progress.value)
-const canResume = computed(() => {
-  const previous = saved.value
-  return ready.value && previous && previous.scrollY > 32 && Math.abs(previous.scrollY - position.value) > 32
-})
+const canResume = computed(() => ready.value && resumePoint.value !== undefined)
 
 let mounted = false
 let tracking = false
@@ -33,25 +31,36 @@ let measureFrame: number | undefined
 let saveTimer: number | undefined
 let measureForSave = false
 let pending: Position | undefined
+let lastPosition = 0
+let toolbarVisible = true
 
 function readHeadingElements(element: HTMLElement) {
   return Array.from(element.querySelectorAll<HTMLElement>(':is(h1,h2,h3,h4,h5,h6)[id]'))
 }
 
-function readPosition(current: Article): Position {
+function measureGeometry(current: Article): ReadingGeometry {
   const scrollY = window.scrollY
   const viewportOffset = getScrollOffset()
   const bounds = current.element.getBoundingClientRect()
-  const start = Math.max(0, scrollY + bounds.top - viewportOffset)
-  const end = scrollY + bounds.bottom - window.innerHeight
+  return {
+    start: Math.max(0, scrollY + bounds.top - viewportOffset),
+    end: scrollY + bounds.bottom - window.innerHeight,
+    viewportOffset,
+    headings: current.headings.map((element) => ({ id: element.id, top: scrollY + element.getBoundingClientRect().top })),
+  }
+}
+
+function readPosition(current: Article): Position {
+  const scrollY = window.scrollY
+  const { start, end, viewportOffset, headings } = current.geometry ??= measureGeometry(current)
   const fraction = end <= start ? (scrollY >= end ? 1 : 0) : (scrollY - start) / (end - start)
 
   let heading = ''
   let offset = 0
-  for (const element of current.headings) {
-    const distance = viewportOffset - element.getBoundingClientRect().top
+  for (const { id, top } of headings) {
+    const distance = scrollY + viewportOffset - top
     if (distance < 0) break
-    heading = element.id
+    heading = id
     offset = distance
   }
 
@@ -78,12 +87,13 @@ function measure(save: boolean) {
   const current = article
   if (!current || current.url !== articleUrl.value || !current.element.isConnected) return
   const entry = readPosition(current)
-  progress.value = entry.progress
-  position.value = entry.scrollY
+  if (toolbarVisible) progress.value = entry.progress
+  lastPosition = entry.scrollY
 
   if (save) {
     pending = entry
-    if (saveTimer === undefined) saveTimer = window.setTimeout(flushReading, 300)
+    if (saveTimer !== undefined) window.clearTimeout(saveTimer)
+    saveTimer = window.setTimeout(flushReading, 300)
   }
 }
 
@@ -100,10 +110,11 @@ function scheduleMeasure(save = false) {
 }
 
 function onScroll() {
-  scheduleMeasure(window.scrollY !== position.value)
+  scheduleMeasure(window.scrollY !== lastPosition)
 }
 
 function onResize() {
+  if (article) article.geometry = undefined
   scheduleMeasure()
 }
 
@@ -116,9 +127,15 @@ function followReading(entry: Reading) {
   window.scrollTo({ top: Math.max(0, top), behavior: 'instant' })
 }
 
-function resumeReading() {
-  if (!saved.value || !tracking) return
-  followReading(saved.value)
+async function resumeReading() {
+  if (!resumePoint.value || !tracking) return
+  const previous = resumePoint.value
+  const current = article
+  resumePoint.value = undefined
+  await nextTick()
+  if (!tracking || !current || article !== current) return
+  current.geometry = undefined
+  followReading(previous)
   measure(true)
   flushReading()
 }
@@ -130,6 +147,7 @@ function changeCompletion() {
 }
 
 function stopTracking() {
+  if (tracking && measureForSave) measure(true)
   tracking = false
   if (initializeFrame !== undefined) window.cancelAnimationFrame(initializeFrame)
   if (measureFrame !== undefined) window.cancelAnimationFrame(measureFrame)
@@ -151,7 +169,7 @@ function bindArticle() {
   }
   if (article?.url === url && article.element === element) {
     article.headings = readHeadingElements(element)
-    scheduleMeasure()
+    onResize()
     return
   }
 
@@ -159,7 +177,8 @@ function bindArticle() {
   const current = { url, element, headings: readHeadingElements(element) }
   article = current
   progress.value = 0
-  position.value = 0
+  lastPosition = 0
+  resumePoint.value = undefined
 
   // The router settles the route scroll and hash target after mounting the article.
   initializeFrame = window.requestAnimationFrame(() => {
@@ -178,10 +197,12 @@ function bindArticle() {
       } else {
         // A normal visit to the top should keep the previous resume point available.
         measure(false)
+        if (previous.scrollY > 32 && Math.abs(previous.scrollY - lastPosition) > 32) resumePoint.value = previous
         recordReading({ url, title: page.value.title })
       }
 
       resize?.observe(element)
+      if (element.parentElement) resize?.observe(element.parentElement)
     })
   })
 }
@@ -206,6 +227,15 @@ onMounted(() => {
 })
 
 watch([articleUrl, ready], () => { void nextTick(bindArticle) }, { flush: 'post' })
+watch(toolbar, (element, _, onCleanup) => {
+  if (!element || typeof IntersectionObserver === 'undefined') return
+  const observer = new IntersectionObserver(([entry]) => {
+    toolbarVisible = entry.isIntersecting
+    if (toolbarVisible) scheduleMeasure()
+  })
+  observer.observe(element)
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 onContentUpdated(() => { void nextTick(bindArticle) })
 
 onBeforeUnmount(() => {
