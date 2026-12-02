@@ -1115,7 +1115,7 @@ tags:
 - [有8个球，其中7个重量相同，另一个球比其他球重，现在只有一个天平，请问最少需要称几次一定能找到那个比其他球重的球？](find-the-heaviest-of-eight-balls.md)
 - [有两个水桶，容量分别为5升和3升，请问如何使用这两个桶得到4升的水？](water-jug-puzzle.md)
 - [有一堆桃子，猴子第一天吃了一半加一个，第二天又吃了一半加一个，...，到第10天时剩下一个桃子，问这原来有多少个？](monkey-and-peaches-puzzle.md)
-- [1000瓶药水，1瓶有毒药，最少需要几只小白鼠一定能够找出？](poisoned-bottle-binary-puzzle.md)
+- [1000 瓶药水中有 1 瓶有毒，怎样用最少的小白鼠在一小时内找出来？](poisoned-bottle-binary-puzzle.md)
 - [一个天平，7g和2g砝码各一个，将140g盐分成90g和50g，需要称多少次？](weighing-puzzle-dividing-salt.md)
 
 ## 非技术问题
