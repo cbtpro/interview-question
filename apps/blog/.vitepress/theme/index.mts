@@ -6,6 +6,7 @@ import ArticleImageGallery from './ArticleImageGallery.vue'
 import ArticleOutline from './ArticleOutline.vue'
 import ReadingProgress from './ReadingProgress.vue'
 import SiteSearch from './SiteSearch.vue'
+import StudyCelebration from './StudyCelebration.vue'
 import StudyPathLinks from './StudyPathLinks.vue'
 import './reading-outline.css'
 
@@ -14,6 +15,7 @@ const Layout = defineComponent({
     const { frontmatter } = useData()
 
     return () => h(DefaultTheme.Layout, null, {
+      'layout-bottom': () => h(StudyCelebration),
       'nav-bar-content-before': () => h(SiteSearch),
       'doc-top': () => h(ArticleOutline),
       'aside-top': () => h('div', { id: 'article-outline-desktop' }),

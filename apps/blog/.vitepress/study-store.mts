@@ -1,5 +1,9 @@
 import { onMounted, readonly, ref, shallowRef } from 'vue'
 import legacyPostSlugs from './legacy-post-slugs.json'
+import { studyPaths } from './study-paths.mts'
+
+type StudyCelebration = { kind: 'article' | 'path'; id: string; title: string }
+const celebrations = shallowRef<StudyCelebration[]>([])
 
 export type Reading = {
   url: string
@@ -247,6 +251,7 @@ function updateReading(input: Pick<Reading, 'url'> & Partial<Reading>, completed
   }, url)
   if (!reading) return
   save({ ...current, recent: url, readings: { ...current.readings, [url]: reading } })
+  if (reading.completed !== (previous?.completed ?? false)) return reading
 }
 
 function recordReading(entry: Pick<Reading, 'url'> & Partial<Reading>) {
@@ -254,7 +259,24 @@ function recordReading(entry: Pick<Reading, 'url'> & Partial<Reading>) {
 }
 
 function markComplete(url: string, completed: boolean, title?: string) {
-  updateReading({ url, title }, completed)
+  const changed = updateReading({ url, title }, completed)
+  if (!changed) return
+
+  const paths = studyPaths.filter(path => path.steps.some(step => step.url === changed.url))
+  if (!paths.length) return
+  if (!completed) {
+    celebrations.value = celebrations.value.filter(item => item.kind === 'article'
+      ? item.id !== changed.url
+      : !paths.some(path => path.id === item.id))
+    return
+  }
+
+  const finishedPaths = paths.filter(path => path.steps.every(step => state.value.readings[step.url]?.completed))
+  celebrations.value = [
+    ...celebrations.value,
+    { kind: 'article', id: changed.url, title: changed.title },
+    ...finishedPaths.map(path => ({ kind: 'path' as const, id: path.id, title: path.title })),
+  ]
 }
 
 function createPlan({ pathId, title, startDate, tasks, pace }: PlanInput) {
@@ -319,6 +341,8 @@ function removePlan(planId: string) {
 const store = {
   state: readonly(state),
   ready: readonly(ready),
+  celebrations: readonly(celebrations),
+  dismissCelebration() { celebrations.value = celebrations.value.slice(1) },
   recordReading,
   markComplete,
   createPlan,
